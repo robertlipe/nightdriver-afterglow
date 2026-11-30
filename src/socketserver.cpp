@@ -43,6 +43,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <unistd.h>
@@ -169,9 +170,16 @@ bool SocketServer::ReadUntilNBytesReceived(size_t socket, size_t cbNeeded)
         {
             _cbReceived += cbRead;
         }
+        else if (cbRead == 0)
+        {
+            debugW("Socket closed cleanly by server (EOF/FIN) while needing %zu (had %zu)\n",
+                   cbNeeded, _cbReceived);
+            return false;
+        }
         else
         {
-            debugE("ERROR: %d bytes read in ReadUntilNBytesReceived trying to read %d\n", cbRead, cbNeeded-_cbReceived);
+            debugE("Read error: cbRead=%d, errno=%d (%s), needed=%zu, had=%zu\n",
+                   (int)cbRead, errno, strerror(errno), cbNeeded, _cbReceived);
             return false;
         }
     } while (_cbReceived < cbNeeded);
@@ -270,10 +278,10 @@ bool SocketServer::ProcessIncomingConnectionsLoop()
 
     debugV("Incoming connection from: %s", inet_ntoa(addr.sin_addr));
 
-    // Set a timeout of 3 seconds on the socket so we don't permanently hang on a corrupt or partial packet
+    // Set a timeout of 8 seconds on the socket so we don't permanently hang on a corrupt or partial packet
 
     struct timeval to;
-    to.tv_sec = 3;
+    to.tv_sec = 8;
     to.tv_usec = 0;
     if (setsockopt(new_socket,SOL_SOCKET,SO_RCVTIMEO,&to,sizeof(to)) < 0)
     {
@@ -281,6 +289,12 @@ bool SocketServer::ProcessIncomingConnectionsLoop()
         close(new_socket);
         ResetReadBuffer();
         return false;
+    }
+
+    int nodelay = 1;
+    if (setsockopt(new_socket, IPPROTO_TCP, TCP_NODELAY, &nodelay, sizeof(nodelay)) < 0)
+    {
+        debugW("Unable to set TCP_NODELAY on socket: %s", strerror(errno));
     }
 
     if (_pBuffer.empty())
@@ -468,29 +482,39 @@ bool SocketServer::ProcessIncomingConnectionsLoop()
 
         if (bSendResponsePacket)
         {
-            static uint64_t sequence = 0;
+            // Throttle telemetry responses to at most once per second (ndscpp polls every 1000ms)
+            static unsigned long lastResponseMillis = 0;
+            unsigned long nowMillis = millis();
+            if (nowMillis - lastResponseMillis >= 1000)
+            {
+                lastResponseMillis = nowMillis;
+                static uint64_t sequence = 0;
 
-            debugV("Sending Response Packet from Socket Server");
-            auto& bufferManager = g_ptrSystem->GetBufferManagers()[0];
+                debugV("Sending Response Packet from Socket Server");
+                auto& bufferManager = g_ptrSystem->GetBufferManagers()[0];
 
-            SocketResponse response = {
-                                        .size = sizeof(SocketResponse),
-                                        .sequence     = sequence++,
-                                        .flashVersion = FLASH_VERSION,
-                                        .currentClock = g_Values.AppTime.CurrentTime(),
-                                        .oldestPacket = bufferManager.AgeOfOldestBuffer(),
-                                        .newestPacket = bufferManager.AgeOfNewestBuffer(),
-                                        .brightness   = g_Values.Brite,
-                                        .wifiSignal   = (float) nd_network::GetWiFiRSSI(),
-                                        .bufferSize   = bufferManager.BufferCount(),
-                                        .bufferPos    = bufferManager.Depth(),
-                                        .fpsDrawing   = g_Values.FPS,
-                                        .watts        = g_Values.Watts
-                                    };
+                SocketResponse response = {
+                                            .size = sizeof(SocketResponse),
+                                            .sequence     = sequence++,
+                                            .flashVersion = FLASH_VERSION,
+                                            .currentClock = g_Values.AppTime.CurrentTime(),
+                                            .oldestPacket = bufferManager.AgeOfOldestBuffer(),
+                                            .newestPacket = bufferManager.AgeOfNewestBuffer(),
+                                            .brightness   = g_Values.Brite,
+                                            .wifiSignal   = (float) nd_network::GetWiFiRSSI(),
+                                            .bufferSize   = bufferManager.BufferCount(),
+                                            .bufferPos    = bufferManager.Depth(),
+                                            .fpsDrawing   = g_Values.FPS,
+                                            .watts        = g_Values.Watts
+                                        };
 
-            // I dont think this is fatal, and doesn't affect the read buffer, so content to ignore for now if it happens
-            if (sizeof(response) != write(new_socket, &response, sizeof(response)))
-                debugE("Unable to send response back to server.");
+                int cbSent = write(new_socket, &response, sizeof(response));
+                if (cbSent != sizeof(response))
+                {
+                    debugE("Response send failed: res=%d, errno=%d (%s)\n",
+                           cbSent, errno, strerror(errno));
+                }
+            }
         }
 
         delay(1);
