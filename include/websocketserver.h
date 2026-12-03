@@ -64,11 +64,7 @@ public:
                 if (arg) {
                     std::memcpy(&errCode, arg, sizeof(errCode));
                 }
-                if (data && len > 0) {
-                    debugE("WS Client #%u error on %s: code=%u (%.*s)", client->id(), server->url(), (unsigned)errCode, (int)len, reinterpret_cast<const char*>(data));
-                } else {
-                    debugE("WS Client #%u error on %s: code=%u", client->id(), server->url(), (unsigned)errCode);
-                }
+                debugE("WS Client #%u error on %s: code=%u", client->id(), server->url(), (unsigned)errCode);
             }
         };
 
