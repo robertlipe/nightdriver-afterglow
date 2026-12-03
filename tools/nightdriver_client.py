@@ -92,7 +92,8 @@ class NightDriver:
             except json.JSONDecodeError:
                 return response
         except requests.exceptions.RequestException as e:
-            print(f"Error making POST request to {endpoint}: {e}")
+            detail = f" ({e.response.text.strip()})" if e.response is not None and e.response.text else ""
+            print(f"Error making POST request to {endpoint}: {e}{detail}")
             return None
 
     def get_effects(self):
@@ -126,6 +127,10 @@ class NightDriver:
             settings: A dictionary of settings to update.
         """
         return self._post("/settings", data=settings)
+
+    def set_brightness(self, brightness):
+        """Sets the device brightness using the device-validated settings endpoint."""
+        return self._post("/settings/validated", data={"brightness": brightness})
 
     def get_device_setting_specs(self):
         """Gets the specifications for device settings."""
@@ -1076,7 +1081,7 @@ def main():
     parser.add_argument("--next", action="store_true", help="Switch to the next effect.")
     parser.add_argument("--prev", action="store_true", help="Switch to the previous effect.")
     parser.add_argument("--set-effect", type=str, metavar="EFFECT_ID", help="Set the current effect.")
-    parser.add_argument("--set-brightness", type=int, metavar="VALUE", help="Set the device brightness (0-255).")
+    parser.add_argument("--set-brightness", type=int, metavar="VALUE", help="Set the device brightness (validated by device, typically 10-255).")
     parser.add_argument("--capture", type=str, metavar="EFFECT_ID", help="Capture an effect and save it as a GIF.")
     parser.add_argument("--duration", type=int, default=5, metavar="SECONDS", help="Duration to capture the effect in seconds (default: 5).")
     parser.add_argument("--output", metavar="FILENAME", help="Output filename (defaults based on action).")
@@ -1164,6 +1169,16 @@ def main():
         idx = find_effect_index(args.set_effect)
         print(f"Setting effect to index {idx}...")
         client.set_current_effect(idx, width=16, height=16)
+
+    if args.set_brightness is not None:
+        if not 0 <= args.set_brightness <= 255:
+            print(f"Error: Brightness must be between 0 and 255 (got {args.set_brightness}).")
+            sys.exit(1)
+        print(f"Setting brightness to {args.set_brightness}...")
+        result = client.set_brightness(args.set_brightness)
+        if result is None:
+            print("Error: Failed to set brightness.")
+            sys.exit(1)
 
     if args.capture is not None:
         effect_to_capture = find_effect_index(args.capture)

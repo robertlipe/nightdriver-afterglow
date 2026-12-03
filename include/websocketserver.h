@@ -35,6 +35,9 @@
 
 #if WEB_SOCKETS_ANY_ENABLED
 
+#include <cstdint>
+#include <cstring>
+
 #include "effectmanager.h"
 #include "webserver.h"
 
@@ -57,7 +60,11 @@ public:
             } else if (type == WS_EVT_DISCONNECT) {
                 debugI("WS Client #%u disconnected from %s", client->id(), server->url());
             } else if (type == WS_EVT_ERROR) {
-                debugE("WS Client #%u error on %s: %s", client->id(), server->url(), arg ? (const char*)arg : "Unknown");
+                uint16_t errCode = 0;
+                if (arg) {
+                    std::memcpy(&errCode, arg, sizeof(errCode));
+                }
+                debugE("WS Client #%u error on %s: code=%u", client->id(), server->url(), (unsigned)errCode);
             }
         };
 
