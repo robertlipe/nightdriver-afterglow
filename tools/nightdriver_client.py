@@ -127,6 +127,10 @@ class NightDriver:
         """
         return self._post("/settings", data=settings)
 
+    def set_brightness(self, brightness):
+        """Sets the device brightness (0-255)."""
+        return self.set_settings({"brightness": brightness})
+
     def get_device_setting_specs(self):
         """Gets the specifications for device settings."""
         return self._get("/settings/specs")
@@ -1164,6 +1168,16 @@ def main():
         idx = find_effect_index(args.set_effect)
         print(f"Setting effect to index {idx}...")
         client.set_current_effect(idx, width=16, height=16)
+
+    if args.set_brightness is not None:
+        if not 0 <= args.set_brightness <= 255:
+            print(f"Error: Brightness must be between 0 and 255 (got {args.set_brightness}).")
+            sys.exit(1)
+        print(f"Setting brightness to {args.set_brightness}...")
+        result = client.set_brightness(args.set_brightness)
+        if result is None:
+            print("Error: Failed to set brightness.")
+            sys.exit(1)
 
     if args.capture is not None:
         effect_to_capture = find_effect_index(args.capture)
