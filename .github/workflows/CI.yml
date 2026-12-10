@@ -37,46 +37,46 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.11'
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
 
-    - name: Find environments
-      id: envs
-      run: |
-        if [[ $(< config/ci_exclude.json) != '[]' ]]; then echo "::warning title=Some environments were skipped::Environments not built: $(< config/ci_exclude.json)"; fi
-        echo "envs=$(tools/show_envs.py | jq -c --slurpfile ex config/ci_exclude.json '. - $ex[0]')" >> $GITHUB_OUTPUT
+      - name: Find environments
+        id: envs
+        run: |
+          if [[ $(< config/ci_exclude.json) != '[]' ]]; then echo "::warning title=Some environments were skipped::Environments not built: $(< config/ci_exclude.json)"; fi
+          echo "envs=$(tools/show_envs.py | jq -c --slurpfile ex config/ci_exclude.json '. - $ex[0]')" >> $GITHUB_OUTPUT
 
-    - name: Cache PlatformIO packages
-      id: pio-cache
-      uses: actions/cache@v4
-      with:
-        path: |
-          ~/.platformio
-          .pio/shared_libdeps
-          .pio/libdeps
-        key: pio-v2-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
-        restore-keys: |
-          pio-v2-${{ runner.os }}-
+      - name: Cache PlatformIO packages
+        id: pio-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            .pio/shared_libdeps
+            .pio/libdeps
+          key: pio-v2-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+          restore-keys: |
+            pio-v2-${{ runner.os }}-
 
-    - name: Install PlatformIO
-      if: steps.pio-cache.outputs.cache-hit != 'true'
-      run: |
-        curl -fsSL https://raw.githubusercontent.com/platformio/platformio-core-installer/master/get-platformio.py -o get-platformio.py
-        python get-platformio.py
-        echo "/home/runner/.platformio/penv/bin" >> $GITHUB_PATH
+      - name: Install PlatformIO
+        if: steps.pio-cache.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/platformio/platformio-core-installer/master/get-platformio.py -o get-platformio.py
+          python get-platformio.py
+          echo "/home/runner/.platformio/penv/bin" >> $GITHUB_PATH
 
-    - name: Run library setup
-      if: steps.pio-cache.outputs.cache-hit != 'true'
-      run: python3 tools/setup_shared_libs_cli.py
+      - name: Run library setup
+        if: steps.pio-cache.outputs.cache-hit != 'true'
+        run: python3 tools/setup_shared_libs_cli.py
 
-    - name: Seed Core Packages
-      if: steps.pio-cache.outputs.cache-hit != 'true'
-      # Fetch ESP32 and ESP32-S3 packages
-      run: pio pkg install -e mesmerizer -e tinyled-demo
+      - name: Seed Core Packages
+        if: steps.pio-cache.outputs.cache-hit != 'true'
+        # Fetch ESP32 and ESP32-S3 packages
+        run: pio pkg install -e mesmerizer -e tinyled-demo
 
     outputs:
       envs: ${{ steps.envs.outputs.envs }}
@@ -93,53 +93,117 @@ jobs:
         envname: ${{ fromJson(needs.setup.outputs.envs || '[]') }}
 
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.11'
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
 
-    - name: Restore PlatformIO Cache
-      uses: actions/cache/restore@v4
-      with:
-        path: |
-          ~/.platformio
-          .pio/shared_libdeps
-          .pio/libdeps
-        key: pio-v2-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
-        restore-keys: |
-          pio-v2-${{ runner.os }}-
+      - name: Restore PlatformIO Cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.platformio
+            .pio/shared_libdeps
+            .pio/libdeps
+          key: pio-v2-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+          restore-keys: |
+            pio-v2-${{ runner.os }}-
 
-    - name: Install PlatformIO
-      run: |
-        if [ ! -x /home/runner/.platformio/penv/bin/pio ]; then
-          curl -fsSL https://raw.githubusercontent.com/platformio/platformio-core-installer/master/get-platformio.py -o get-platformio.py
-          python get-platformio.py
-        fi
-        echo "/home/runner/.platformio/penv/bin" >> $GITHUB_PATH
+      - name: Install PlatformIO
+        run: |
+          if [ ! -x /home/runner/.platformio/penv/bin/pio ]; then
+            curl -fsSL https://raw.githubusercontent.com/platformio/platformio-core-installer/master/get-platformio.py -o get-platformio.py
+            python get-platformio.py
+          fi
+          echo "/home/runner/.platformio/penv/bin" >> $GITHUB_PATH
 
-    - name: Copy secrets and clear SSID
-      run: |
-        grep -v "^#define cszSSID" include/secrets.example.h > include/secrets.h
-        echo '#define cszSSID ""' >> include/secrets.h
+      - name: Copy secrets and clear SSID
+        run: |
+          grep -v "^#define cszSSID" include/secrets.example.h > include/secrets.h
+          echo '#define cszSSID ""' >> include/secrets.h
 
-    - name: Cache Object Files
-      uses: actions/cache@v4
-      with:
-        path: .pio/build_cache
-        key: pio-obj-${{ runner.os }}-${{ matrix.envname }}-${{ github.sha }}
-        restore-keys: |
-          pio-obj-${{ runner.os }}-${{ matrix.envname }}-
+      - name: Cache Object Files
+        uses: actions/cache@v4
+        with:
+          path: .pio/build_cache
+          key: pio-obj-${{ runner.os }}-${{ matrix.envname }}-${{ github.sha }}
+          restore-keys: |
+            pio-obj-${{ runner.os }}-${{ matrix.envname }}-
 
-    - name: "Build environment: ${{ matrix.envname }}"
-      run: pio run -e ${{ matrix.envname }}
+      - name: "Build environment: ${{ matrix.envname }}"
+        run: pio run -e ${{ matrix.envname }}
+
+  setup-windows:
+    runs-on: windows-latest
+
+    defaults:
+      run:
+        shell: pwsh
+
+    env:
+      PYTHONIOENCODING: utf-8
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Exclude workspace and PlatformIO from Windows Defender
+        run: Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, "$env:USERPROFILE\.platformio"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Cache PlatformIO packages
+        id: pio-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio/packages
+            ~/.platformio/platforms
+            .pio/shared_libdeps
+            .pio/libdeps
+          key: pio-v3-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+          restore-keys: |
+            pio-v3-${{ runner.os }}-
+
+      - name: Install PlatformIO
+        if: steps.pio-cache.outputs.cache-hit != 'true'
+        run: |
+          if (-not (Test-Path "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe")) {
+            Invoke-WebRequest -Uri https://raw.githubusercontent.com/platformio/platformio-core-installer/master/get-platformio.py -OutFile get-platformio.py
+            python get-platformio.py
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value "$env:USERPROFILE\.platformio\penv\Scripts"
+
+      - name: Pre-install pioarduino Python deps into penv
+        if: steps.pio-cache.outputs.cache-hit != 'true'
+        run: |
+          & "$env:USERPROFILE\.platformio\penv\Scripts\python.exe" -m pip install --upgrade `
+            "pioarduino>=6.2.0" "littlefs-python>=0.16.0" "fatfs-ng>=0.1.14" `
+            "pyyaml>=6.0.2" "rich-click>=1.8.6" "zopfli>=0.2.2" "intelhex>=2.3.0" `
+            "rich>=14.0.0" "cryptography>=46.0.7,<47.0.0" "certifi>=2025.8.3" `
+            "ecdsa>=0.19.1" "bitstring>=4.3.1" "reedsolo>=1.5.3,<1.8" `
+            "esp-idf-size>=2.3.1" "esp-coredump>=1.17.1" "pyelftools>=0.32" "pio-lock>=0.4.3"
+
+      - name: Run library setup
+        if: steps.pio-cache.outputs.cache-hit != 'true'
+        run: python tools/setup_shared_libs_cli.py
+
+      - name: Install PlatformIO packages and platforms
+        if: steps.pio-cache.outputs.cache-hit != 'true'
+        run: |
+          Remove-Item Env:MSYSTEM -ErrorAction SilentlyContinue
+          pio pkg install -e mesmerizer -e yulc-hex -e kitch
 
   build-windows:
     name: "Windows Build (${{ matrix.envname }})"
     runs-on: windows-latest
-    needs: [setup]
-    if: ${{ always() && (needs.setup.result == 'success' || needs.setup.result == 'skipped') && !cancelled() }}
+    needs: [setup, setup-windows]
+    if: ${{ always() && (needs.setup.result == 'success' || needs.setup.result == 'skipped') && (needs.setup-windows.result == 'success' || needs.setup-windows.result == 'skipped') && !cancelled() }}
 
     defaults:
       run:
@@ -156,73 +220,80 @@ jobs:
         envname: ['demo', 'yulc-hex', 'mesmerizer', 'kitch']
 
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.11'
+      - name: Exclude workspace and PlatformIO from Windows Defender
+        run: Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, "$env:USERPROFILE\.platformio"
 
-    - name: Set up Node.js
-      uses: actions/setup-node@v4
-      with:
-        node-version: '20'
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
 
-    - name: Cache PlatformIO packages
-      id: pio-cache
-      uses: actions/cache@v4
-      with:
-        path: |
-          ~/.platformio/packages
-          ~/.platformio/platforms
-          .pio/shared_libdeps
-          .pio/libdeps
-        key: pio-v3-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
-        restore-keys: |
-          pio-v3-${{ runner.os }}-
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
-    - name: Install PlatformIO
-      run: |
-        if (-not (Test-Path "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe")) {
-          Invoke-WebRequest -Uri https://raw.githubusercontent.com/platformio/platformio-core-installer/master/get-platformio.py -OutFile get-platformio.py
-          python get-platformio.py
-        }
-        Add-Content -Path $env:GITHUB_PATH -Value "$env:USERPROFILE\.platformio\penv\Scripts"
-        
-    - name: Pre-install pioarduino Python deps into penv
-      run: |
+      - name: Cache PlatformIO packages
+        id: pio-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.platformio/packages
+            ~/.platformio/platforms
+            .pio/shared_libdeps
+            .pio/libdeps
+          key: pio-v3-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+          restore-keys: |
+            pio-v3-${{ runner.os }}-
+
+      - name: Install PlatformIO
+        run: |
+          if (-not (Test-Path "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe")) {
+            Invoke-WebRequest -Uri https://raw.githubusercontent.com/platformio/platformio-core-installer/master/get-platformio.py -OutFile get-platformio.py
+            python get-platformio.py
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value "$env:USERPROFILE\.platformio\penv\Scripts"
+
+      - name: Pre-install pioarduino Python deps into penv
+        run: |
           & "$env:USERPROFILE\.platformio\penv\Scripts\python.exe" -m pip install --upgrade `
             "pioarduino>=6.2.0" "littlefs-python>=0.16.0" "fatfs-ng>=0.1.14" `
             "pyyaml>=6.0.2" "rich-click>=1.8.6" "zopfli>=0.2.2" "intelhex>=2.3.0" `
             "rich>=14.0.0" "cryptography>=46.0.7,<47.0.0" "certifi>=2025.8.3" `
             "ecdsa>=0.19.1" "bitstring>=4.3.1" "reedsolo>=1.5.3,<1.8" `
             "esp-idf-size>=2.3.1" "esp-coredump>=1.17.1" "pyelftools>=0.32" "pio-lock>=0.4.3"
-            
-    - name: Run library setup
-      if: steps.pio-cache.outputs.cache-hit != 'true'
-      run: python tools/setup_shared_libs_cli.py
 
-    - name: Copy secrets and clear SSID
-      run: |
-        Get-Content include/secrets.example.h | Where-Object { $_ -notmatch '^#define cszSSID' } | Set-Content include/secrets.h
-        Add-Content include/secrets.h '#define cszSSID ""'
+      - name: Copy secrets and clear SSID
+        run: |
+          Get-Content include/secrets.example.h | Where-Object { $_ -notmatch '^#define cszSSID' } | Set-Content include/secrets.h
+          Add-Content include/secrets.h '#define cszSSID ""'
 
-    - name: Add PlatformIO toolchain to PATH
-      run: |
-        Add-Content -Path $env:GITHUB_PATH -Value "$env:USERPROFILE\.platformio\packages\toolchain-xtensa-esp-elf\bin"
+      - name: Add PlatformIO toolchain to PATH
+        run: |
+          Add-Content -Path $env:GITHUB_PATH -Value "$env:USERPROFILE\.platformio\packages\toolchain-xtensa-esp-elf\bin"
 
-    - name: "Build environment (Windows): ${{ matrix.envname }}"
-      run: |
-        # ESP-IDF's idf_tools.py aborts when the MSYSTEM variable exists at all:
-        #   if 'MSYSTEM' in os.environ: fatal('MSys/Mingw is not supported...')
-        # That is a *presence* test, not a value test, so exporting `MSYSTEM: ""`
-        # (as we used to) makes it worse, not better. When idf_tools.py fails the
-        # ESP32 toolchain is left as the ~1.6 KB registry stub with no bin/, and
-        # the build dies looking for xtensa-esp32-elf-objcopy/gcc. Remove the
-        # variable outright so a real toolchain gets installed. See pioarduino
-        # platform-espressif32 issues #351 and #526.
-        Remove-Item Env:MSYSTEM -ErrorAction SilentlyContinue
-        pio run -e ${{ matrix.envname }}
+      - name: Cache Object Files
+        uses: actions/cache@v4
+        with:
+          path: .pio/build_cache
+          key: pio-obj-${{ runner.os }}-${{ matrix.envname }}-${{ github.sha }}
+          restore-keys: |
+            pio-obj-${{ runner.os }}-${{ matrix.envname }}-
+
+      - name: "Build environment (Windows): ${{ matrix.envname }}"
+        run: |
+          # ESP-IDF's idf_tools.py aborts when the MSYSTEM variable exists at all:
+          #   if 'MSYSTEM' in os.environ: fatal('MSys/Mingw is not supported...')
+          # That is a *presence* test, not a value test, so exporting `MSYSTEM: ""`
+          # (as we used to) makes it worse, not better. When idf_tools.py fails the
+          # ESP32 toolchain is left as the ~1.6 KB registry stub with no bin/, and
+          # the build dies looking for xtensa-esp32-elf-objcopy/gcc. Remove the
+          # variable outright so a real toolchain gets installed. See pioarduino
+          # platform-espressif32 issues #351 and #526.
+          Remove-Item Env:MSYSTEM -ErrorAction SilentlyContinue
+          pio run -e ${{ matrix.envname }}
 
   call-web-installer:
     if: ( github.repository_owner == 'rbergen' && github.ref == 'refs/heads/staging' )
@@ -233,4 +304,3 @@ jobs:
     with:
       release-name: ${{ github.ref_name }} commit ${{ github.sha }}
     secrets: inherit
-    
