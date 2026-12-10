@@ -173,17 +173,21 @@ jobs:
       uses: actions/cache@v4
       with:
         path: |
-          ~/.platformio
+          ~/.platformio/packages
+          ~/.platformio/platforms
           .pio/shared_libdeps
           .pio/libdeps
-        key: pio-v2-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+        key: pio-v3-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
         restore-keys: |
-          pio-v2-${{ runner.os }}-
+          pio-v3-${{ runner.os }}-
 
     - name: Install PlatformIO
       run: |
-        python -m pip install --upgrade pip
-        pip install platformio
+        if (-not (Test-Path "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe")) {
+          Invoke-WebRequest -Uri https://raw.githubusercontent.com/platformio/platformio-core-installer/master/get-platformio.py -OutFile get-platformio.py
+          python get-platformio.py
+        }
+        Add-Content -Path $env:GITHUB_PATH -Value "$env:USERPROFILE\.platformio\penv\Scripts"
 
     - name: Run library setup
       if: steps.pio-cache.outputs.cache-hit != 'true'
@@ -196,7 +200,6 @@ jobs:
 
     - name: Add PlatformIO toolchain to PATH
       run: |
-        Add-Content -Path $env:GITHUB_PATH -Value "$env:USERPROFILE\.platformio\penv\Scripts"
         Add-Content -Path $env:GITHUB_PATH -Value "$env:USERPROFILE\.platformio\packages\toolchain-xtensa-esp-elf\bin"
 
     - name: "Build environment (Windows): ${{ matrix.envname }}"
