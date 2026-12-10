@@ -134,12 +134,74 @@ jobs:
 
     - name: "Build environment: ${{ matrix.envname }}"
       run: pio run -e ${{ matrix.envname }}
+  setup-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+
+    env:
+      PYTHONIOENCODING: utf-8
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Exclude workspace and PlatformIO from Windows Defender
+        run: Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, "$env:USERPROFILE\.platformio"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Cache PlatformIO packages
+        id: pio-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio/packages
+            ~/.platformio/platforms
+            .pio/shared_libdeps
+            .pio/libdeps
+          key: pio-v3-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+          restore-keys: |
+            pio-v3-${{ runner.os }}-
+
+      - name: Install PlatformIO
+        if: steps.pio-cache.outputs.cache-hit != 'true'
+        run: |
+          if (-not (Test-Path "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe")) {
+            Invoke-WebRequest -Uri https://raw.githubusercontent.com/platformio/platformio-core-installer/master/get-platformio.py -OutFile get-platformio.py
+            python get-platformio.py
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value "$env:USERPROFILE\.platformio\penv\Scripts"
+
+      - name: Pre-install pioarduino Python deps into penv
+        if: steps.pio-cache.outputs.cache-hit != 'true'
+        run: |
+          & "$env:USERPROFILE\.platformio\penv\Scripts\python.exe" -m pip install --upgrade `
+            "pioarduino>=6.2.0" "littlefs-python>=0.16.0" "fatfs-ng>=0.1.14" `
+            "pyyaml>=6.0.2" "rich-click>=1.8.6" "zopfli>=0.2.2" "intelhex>=2.3.0" `
+            "rich>=14.0.0" "cryptography>=46.0.7,<47.0.0" "certifi>=2025.8.3" `
+            "ecdsa>=0.19.1" "bitstring>=4.3.1" "reedsolo>=1.5.3,<1.8" `
+            "esp-idf-size>=2.3.1" "esp-coredump>=1.17.1" "pyelftools>=0.32" "pio-lock>=0.4.3"
+
+      - name: Run library setup
+        if: steps.pio-cache.outputs.cache-hit != 'true'
+        run: python tools/setup_shared_libs_cli.py
+
+      - name: Install PlatformIO packages and platforms
+        if: steps.pio-cache.outputs.cache-hit != 'true'
+        run: |
+          Remove-Item Env:MSYSTEM -ErrorAction SilentlyContinue
+          pio pkg install -e mesmerizer -e yulc-hex -e kitch
 
   build-windows:
     name: "Windows Build (${{ matrix.envname }})"
     runs-on: windows-latest
-    needs: [setup]
-    if: ${{ always() && (needs.setup.result == 'success' || needs.setup.result == 'skipped') && !cancelled() }}
+    needs: [setup, setup-windows]
+    if: ${{ always() && (needs.setup.result == 'success' || needs.setup.result == 'skipped') && (needs.setup-windows.result == 'success' || needs.setup-windows.result == 'skipped')) && !cancelled() }}
 
     defaults:
       run:
@@ -158,6 +220,9 @@ jobs:
     steps:
     - uses: actions/checkout@v4
 
+    - name: Exclude workspace and PlatformIO from Windows Defender
+      run: Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, "$env:USERPROFILE\.platformio"
+      
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
@@ -170,7 +235,7 @@ jobs:
 
     - name: Cache PlatformIO packages
       id: pio-cache
-      uses: actions/cache@v4
+      uses: actions/cache/restore@v4
       with:
         path: |
           ~/.platformio/packages
@@ -198,10 +263,7 @@ jobs:
             "ecdsa>=0.19.1" "bitstring>=4.3.1" "reedsolo>=1.5.3,<1.8" `
             "esp-idf-size>=2.3.1" "esp-coredump>=1.17.1" "pyelftools>=0.32" "pio-lock>=0.4.3"
             
-    - name: Run library setup
-      if: steps.pio-cache.outputs.cache-hit != 'true'
-      run: python tools/setup_shared_libs_cli.py
-
+   
     - name: Copy secrets and clear SSID
       run: |
         Get-Content include/secrets.example.h | Where-Object { $_ -notmatch '^#define cszSSID' } | Set-Content include/secrets.h
@@ -210,7 +272,15 @@ jobs:
     - name: Add PlatformIO toolchain to PATH
       run: |
         Add-Content -Path $env:GITHUB_PATH -Value "$env:USERPROFILE\.platformio\packages\toolchain-xtensa-esp-elf\bin"
-
+   
+     - name: Cache Object Files
+       uses: actions/cache@v4
+       with:
+         path: .pio/build_cache
+         key: pio-obj-${{ runner.os }}-${{ matrix.envname }}-${{ github.sha }}
+        restore-keys: |
+          pio-obj-${{ runner.os }}-${{ matrix.envname }}-
+         
     - name: "Build environment (Windows): ${{ matrix.envname }}"
       run: |
         # ESP-IDF's idf_tools.py aborts when the MSYSTEM variable exists at all:
