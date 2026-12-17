@@ -54,6 +54,50 @@
 
 // The GIF files are embedded within the flash image, and we need to tell the linker where they are
 
+#if defined(MESMERIZER_GIF)
+
+// X(EnumName, FriendlyName, file_stem, fps)
+#define XMAS_GIF_LIST(X)                               \
+    X(XmasAurora,      "Aurora",       aurora,      14) \
+    X(XmasAussie,      "Aussie",       aussie,      14) \
+    X(XmasChimney,     "Chimney",      chimney,     13) \
+    X(XmasDoor,        "Door",         door,        13) \
+    X(XmasDusk,        "Dusk",         dusk,        13) \
+    X(XmasFireplace,   "Fireplace",    fireplace,   13) \
+    X(XmasFlyover,     "Flyover",      flyover,     17) \
+    X(XmasFog,         "Fog",          fog,         13) \
+    X(XmasGingerbread, "Gingerbread",  gingerbread, 11) \
+    X(XmasGlobe,       "Snow Globe",   globe,       11) \
+    X(XmasLightsUp,    "Lights Up",    lightsup,    13) \
+    X(XmasLounge,      "Lounge",       lounge,      13) \
+    X(XmasPresents,    "Presents",     presents,    14) \
+    X(XmasReindeer,    "Reindeer",     reindeer,    13) \
+    X(XmasSleigh,      "Sleigh",       sleigh,      17) \
+    X(XmasSnowman,     "Snowman",      snowman,     13) \
+    X(XmasTakeoff,     "Takeoff",      takeoff,     17) \
+    X(XmasTree,        "Tree",         tree,        13) \
+    X(XmasView,        "View",         view,        17) \
+    X(XmasVillage,     "Village",      village,     13) \
+    X(XmasWorkshop,    "Workshop",     workshop,    14) \
+    X(XmasWreath,      "Wreath",       wreath,      13) \
+    X(XmasTrain,       "Xmas Train",   xmastrain,   14)
+
+#define DECLARE_XMAS_GIF_SYMS(EnumName, FriendlyName, stem, fps)                                \
+    extern const uint8_t xmas_##stem##_start[] asm("_binary_gifs_xmas_" #stem "_gif_start");    \
+    extern const uint8_t xmas_##stem##_end[]   asm("_binary_gifs_xmas_" #stem "_gif_end");
+XMAS_GIF_LIST(DECLARE_XMAS_GIF_SYMS)
+#undef DECLARE_XMAS_GIF_SYMS
+
+enum class GIFIdentifier : int
+{
+    INVALID = 0,
+#define DECLARE_XMAS_GIF_ENUM(EnumName, FriendlyName, stem, fps) EnumName,
+    XMAS_GIF_LIST(DECLARE_XMAS_GIF_ENUM)
+#undef DECLARE_XMAS_GIF_ENUM
+};
+
+#else
+
 extern const uint8_t colorsphere_start[]     asm("_binary_assets_gif_colorsphere_gif_start");
 extern const uint8_t colorsphere_end[]       asm("_binary_assets_gif_colorsphere_gif_end");
 extern const uint8_t atomic_start[]          asm("_binary_assets_gif_atomic_gif_start");
@@ -88,6 +132,8 @@ enum class GIFIdentifier : int
     Firelog     = 8
 };
 
+#endif
+
 // GIFInfo
 //
 // Extended "EmbeddedFile" that also tracks the width and height of the GIF
@@ -106,6 +152,12 @@ static const std::map<GIFIdentifier, const GIFInfo, std::less<GIFIdentifier>>& G
 {
     static const std::map<GIFIdentifier, const GIFInfo, std::less<GIFIdentifier>> AnimatedGIFs =
     {
+#if defined(MESMERIZER_GIF)
+#define XMAS_GIF_MAP_ENTRY(EnumName, FriendlyName, stem, fps) \
+        { GIFIdentifier::EnumName, GIFInfo(xmas_##stem##_start, xmas_##stem##_end, 64, 32, fps) },
+        XMAS_GIF_LIST(XMAS_GIF_MAP_ENTRY)
+#undef XMAS_GIF_MAP_ENTRY
+#else
         // Banana has 8 frames.  Most music is around 120BPM, so we need to play each frame for 1/15th of a second to somewhat align with a typical beat
         { GIFIdentifier::Banana,       GIFInfo(banana_start,      banana_end,      32, 32, 10 ) },      //  4 KB
         { GIFIdentifier::Nyancat,      GIFInfo(nyancat_start,     nyancat_end,     64, 32, 18 ) },      // 20 KB
@@ -115,6 +167,7 @@ static const std::map<GIFIdentifier, const GIFInfo, std::less<GIFIdentifier>>& G
         { GIFIdentifier::ThreeRings,   GIFInfo(threerings_start,  threerings_end,  64, 32, 24 ) },      //  9 KB
         { GIFIdentifier::Tesseract,    GIFInfo(tesseract_start,   tesseract_end,   40, 32, 40 ) },      // 24 KB
         { GIFIdentifier::Firelog,      GIFInfo(firelog_start,     firelog_end,     64, 32, 16 ) },      // 24 KB
+#endif
     };
     return AnimatedGIFs;
 }

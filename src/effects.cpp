@@ -380,7 +380,7 @@ void LoadEffectFactories()
         );
     #endif
 
-    #if defined(EFFECTS_FULLMATRIX)
+    #if defined(MESMERIZER_GIF) || defined(EFFECTS_FULLMATRIX)
         TJpgDec.setJpgScale(1);
         TJpgDec.setCallback([](int16_t x, int16_t y, uint16_t w, uint16_t h, uint16_t *bitmap)
         {
@@ -388,7 +388,40 @@ void LoadEffectFactories()
             pgfx->drawRGBBitmap(x, y, bitmap, w, h);
             return true;
         });
+    #endif
 
+    #if defined(MESMERIZER_GIF)
+        // Holiday GIF slideshow effect set (with HolidayLights & Weather mixed in)
+        RegisterAll(*g_ptrEffectFactories,
+            Effect<PatternAnimatedGIF>("Aurora",      GIFIdentifier::XmasAurora),
+            Effect<PatternAnimatedGIF>("Aussie",      GIFIdentifier::XmasAussie),
+            Effect<PatternAnimatedGIF>("Chimney",     GIFIdentifier::XmasChimney),
+            Effect<PatternAnimatedGIF>("Door",        GIFIdentifier::XmasDoor),
+            Effect<PatternAnimatedGIF>("Dusk",        GIFIdentifier::XmasDusk),
+            Effect<PatternAnimatedGIF>("Fireplace",   GIFIdentifier::XmasFireplace),
+            Effect<PatternAnimatedGIF>("Flyover",     GIFIdentifier::XmasFlyover),
+            Effect<PatternAnimatedGIF>("Fog",         GIFIdentifier::XmasFog),
+            Effect<PatternSMHolidayLights>(),
+            Effect<PatternAnimatedGIF>("Gingerbread", GIFIdentifier::XmasGingerbread),
+            Effect<PatternAnimatedGIF>("Snow Globe",  GIFIdentifier::XmasGlobe),
+            Effect<PatternAnimatedGIF>("Lights Up",   GIFIdentifier::XmasLightsUp),
+            Effect<PatternAnimatedGIF>("Lounge",      GIFIdentifier::XmasLounge),
+            Effect<PatternAnimatedGIF>("Presents",    GIFIdentifier::XmasPresents),
+            Effect<PatternAnimatedGIF>("Reindeer",    GIFIdentifier::XmasReindeer),
+            Effect<PatternAnimatedGIF>("Sleigh",      GIFIdentifier::XmasSleigh),
+            Effect<PatternAnimatedGIF>("Snowman",     GIFIdentifier::XmasSnowman),
+#if ENABLE_WIFI
+            Effect<PatternWeather>(),
+#endif
+            Effect<PatternAnimatedGIF>("Takeoff",     GIFIdentifier::XmasTakeoff),
+            Effect<PatternAnimatedGIF>("Tree",        GIFIdentifier::XmasTree),
+            Effect<PatternAnimatedGIF>("View",        GIFIdentifier::XmasView),
+            Effect<PatternAnimatedGIF>("Village",     GIFIdentifier::XmasVillage),
+            Effect<PatternAnimatedGIF>("Workshop",    GIFIdentifier::XmasWorkshop),
+            Effect<PatternAnimatedGIF>("Wreath",      GIFIdentifier::XmasWreath),
+            Effect<PatternAnimatedGIF>("Xmas Train",  GIFIdentifier::XmasTrain)
+        );
+    #elif defined(EFFECTS_FULLMATRIX)
         // Full matrix effect set for advanced displays (Mesmerizer, etc.)
         RegisterAll(*g_ptrEffectFactories,
 #if ENABLE_AUDIO
