@@ -142,7 +142,7 @@ public:
                                  _server_fd(0)
     {
         _abOutputBuffer = std::make_unique<uint8_t[]>(BUFFER_SIZE);
-        memset(&_address, 0, sizeof(_address));
+        _address = {};
     }
 
     void release()
@@ -170,7 +170,7 @@ public:
         }
         nd_network::SetSocketBlockingEnabled(_server_fd, false);
 
-        memset(&_address, 0, sizeof(_address));
+        _address = {};
         _address.sin_family = AF_INET;
         _address.sin_addr.s_addr = INADDR_ANY;
         _address.sin_port = htons(_port);

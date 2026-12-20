@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <deque>
 #include <vector>
 #include <ctime>
@@ -213,7 +214,7 @@ private:
     }
 
     void ClearGrid() {
-        memset(grid, 0, sizeof(grid));
+        std::fill(&grid[0][0], &grid[0][0] + (MAX_GRID_W * MAX_GRID_H), 0);
     }
 
     // Optimized bounds check

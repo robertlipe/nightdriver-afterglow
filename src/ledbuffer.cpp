@@ -39,7 +39,7 @@ LEDBuffer::LEDBuffer(std::shared_ptr<GFXBase> pStrand) :
              _timeStampSeconds(0)
 {
     const size_t count = _pStrand ? _pStrand->GetLEDCount() : 0;
-    _leds.reset(new CRGB[count]);
+    _leds = std::make_unique<CRGB[]>(count);
 }
 
 uint64_t LEDBuffer::Seconds()      const  { return _timeStampSeconds;      }

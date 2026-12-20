@@ -32,6 +32,7 @@
 
 #include "globals.h"
 
+#include <algorithm>
 #include <gfxfont.h>
 #include <memory>
 #include <numbers>
@@ -129,7 +130,7 @@ uint16_t GFXBase::to16bit(CRGB::HTMLColorCode code)
 void GFXBase::Clear(CRGB color)
 {
     if (color == CRGB::Black)
-        memset(leds, 0, sizeof(CRGB) * _ledcount);
+        std::fill_n(leds, _ledcount, CRGB::Black);
     else
         fill_solid(leds, _ledcount, color);
 }
@@ -1383,7 +1384,7 @@ GFXBase::GFXBase(int w, int h) : Adafruit_GFX(w, h),
     // Allocate boids for matrix effects (like PatternBounce) when we have matrix dimensions
     #if MATRIX_HEIGHT > 1
         debugV("Allocating boids for matrix effects");
-        _boids.reset(new Boid[MATRIX_WIDTH]);
+        _boids = std::make_unique<Boid[]>(MATRIX_WIDTH);
         assert(_boids);
     #endif
 

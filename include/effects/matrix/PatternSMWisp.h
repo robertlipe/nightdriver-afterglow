@@ -1,5 +1,7 @@
 #pragma once
 
+#include <algorithm>
+
 #include "effectmanager.h"
 
 // Derived from https://editor.soulmatelights.com/gallery/1151-comet
@@ -84,7 +86,7 @@ class PatternSMWisp : public EffectWithId<PatternSMWisp>
                     (PixelB.nscale8(ease8InOutApprox(fraction))); // lerp8by8(PixelA, PixelB, fraction );
             }
         }
-        memcpy(g()->leds, ledsbuff, sizeof(CRGB) * std::min(BUFFER_SIZE, static_cast<size_t>(g()->GetLEDCount())));
+        std::copy_n(ledsbuff, std::min(BUFFER_SIZE, static_cast<size_t>(g()->GetLEDCount())), g()->leds);
     }
 
     void MoveFractionalNoiseY(int amplitude = 1, float shift = 0)
@@ -118,7 +120,7 @@ class PatternSMWisp : public EffectWithId<PatternSMWisp>
                     (PixelA.nscale8(ease8InOutApprox(255 - fraction))) + (PixelB.nscale8(ease8InOutApprox(fraction)));
             }
         }
-        memcpy(g()->leds, ledsbuff, sizeof(CRGB) * std::min(BUFFER_SIZE, static_cast<size_t>(g()->GetLEDCount())));
+        std::copy_n(ledsbuff, std::min(BUFFER_SIZE, static_cast<size_t>(g()->GetLEDCount())), g()->leds);
     }
 
     void FillNoise(int layer)
