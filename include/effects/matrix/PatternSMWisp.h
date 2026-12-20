@@ -1,8 +1,5 @@
 #pragma once
 
-#include <algorithm>
-#include <array>
-
 #include "effectmanager.h"
 
 // Derived from https://editor.soulmatelights.com/gallery/1151-comet

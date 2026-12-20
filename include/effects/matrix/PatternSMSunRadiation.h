@@ -1,7 +1,5 @@
 #pragma once
 
-#include <array>
-
 #include "effectmanager.h"
 
 
@@ -26,8 +24,8 @@ class PatternSMSunRadiation : public EffectWithId<PatternSMSunRadiation>
 
     void generateCHSVlut()
     {
-        for (size_t j = 0; j < chsvLut.size(); j++)
-            chsvLut[j] = HeatColor(j / 1.4); // 256 pallette color
+        for (int j = 0; auto& entry : chsvLut)
+            entry = HeatColor(j++ / 1.4f); // 256 pallette color
     }
 
     void generatebump()

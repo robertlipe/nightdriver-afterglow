@@ -1,10 +1,8 @@
 #pragma once
 
-#include <array>
-#include <numeric>
-
 #include "effectmanager.h"
 #include "colordata.h"
+#include <numeric>
 
 // Derived from https://wokwi.com/projects/289218075224441356
 // N Glowing balls in orbit around each other around a rotating plane.

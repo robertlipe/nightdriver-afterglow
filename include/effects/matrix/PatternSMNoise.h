@@ -1,9 +1,7 @@
 #pragma once
 
-#include <array>
-#include <numeric>
-
 #include "effectmanager.h"
+#include <numeric>
 
 // Derived from https://editor.soulmatelights.com/gallery/1509-noise-palettes
 // Cycles through 17 effects of pallette noise, looking like a surreal topo.
