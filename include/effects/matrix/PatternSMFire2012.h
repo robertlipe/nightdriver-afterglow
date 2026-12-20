@@ -18,15 +18,6 @@ class PatternSMFire2012 : public EffectWithId<PatternSMFire2012>
     });
     const TProgmemRGBPalette16 *curPalette = palette_arr[0];
 
-    static inline int wrapX(int x)
-    {
-        return (x + MATRIX_WIDTH) % MATRIX_WIDTH;
-    }
-    static inline int wrapY(int y)
-    {
-        return (y + MATRIX_HEIGHT) % MATRIX_HEIGHT;
-    }
-
   public:
     PatternSMFire2012() : EffectWithId<PatternSMFire2012>("Fire 2012")
     {
@@ -72,23 +63,27 @@ class PatternSMFire2012 : public EffectWithId<PatternSMFire2012>
         // Loop for each column individually
         for (int x = 0; x < MATRIX_WIDTH; x++)
         {
+            const int nextX = (x + 1 < MATRIX_WIDTH) ? x + 1 : 0;
+
             // Step 1.  Cool down every cell a little
+            const uint8_t maxCool = ((cooling * 10) / MATRIX_HEIGHT) + 2;
             for (int i = 0; i < MATRIX_HEIGHT; i++)
             {
-                noise3d[x][i] = qsub8(noise3d[x][i], random(0, ((cooling * 10) / MATRIX_HEIGHT) + 2));
+                noise3d[x][i] = qsub8(noise3d[x][i], random8(maxCool));
             }
 
             // Step 2.  Heat from each cell drifts 'up' and diffuses a little
             for (int k = MATRIX_HEIGHT - 1; k > 0; k--)
             { // fixed by SottNick
-                noise3d[x][k] = (noise3d[x][k - 1] + noise3d[x][k - 1] + noise3d[x][wrapY(k - 2)]) / 3; // fixed by SottNick
+                const int k2 = (k >= 2) ? (k - 2) : (k - 2 + MATRIX_HEIGHT);
+                noise3d[x][k] = (noise3d[x][k - 1] + noise3d[x][k - 1] + noise3d[x][k2]) / 3; // fixed by SottNick
             }
 
             // Step 3.  Randomly ignite new 'sparks' of heat near the bottom
             if (random8() < sparking)
             {
                 int j = random8(FIRE_BASE);
-                noise3d[x][j] = qadd8(noise3d[x][j], random(160, 255));
+                noise3d[x][j] = qadd8(noise3d[x][j], random8(160, 255));
             }
 
             // Step 4.  Map from heat cells to LED colors
@@ -96,7 +91,7 @@ class PatternSMFire2012 : public EffectWithId<PatternSMFire2012>
             // pixels Nightdriver/Mesmerizer change: invert Y axis.
             for (int y = 0; y < MATRIX_HEIGHT; y++)
                 nblend(g()->leds[XY(x, MATRIX_HEIGHT - 1 - y)],
-                       ColorFromPalette(*curPalette, ((noise3d[x][y] * 0.7f) + (noise3d[wrapX(x + 1)][y] * 0.3f))),
+                       ColorFromPalette(*curPalette, ((noise3d[x][y] * 0.7f) + (noise3d[nextX][y] * 0.3f))),
                        fireSmoothing);
         }
     }

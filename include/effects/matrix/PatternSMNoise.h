@@ -470,6 +470,7 @@ class PatternSMNoise : public EffectWithId<PatternSMNoise>
     std::array<std::array<uint8_t, MAX_DIMENSION>, MAX_DIMENSION> noise{};
 
     uint8_t colorLoop = 0;
+    uint8_t ihue = 0;
 
     CRGBPalette16 blackAndWhiteStripedPalette;
 
@@ -551,10 +552,8 @@ class PatternSMNoise : public EffectWithId<PatternSMNoise>
         noisez += noisespeedz;
     }
 
-    void mapNoiseToLEDsUsingPalette(CRGBPalette16 palette, uint8_t hueReduce = 0)
+    void mapNoiseToLEDsUsingPalette(const CRGBPalette16& palette, uint8_t hueReduce = 0)
     {
-        static uint8_t ihue = 0;
-
         for (int i = 0; i < MATRIX_WIDTH; i++)
         {
             for (int j = 0; j < MATRIX_HEIGHT; j++)

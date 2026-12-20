@@ -10,7 +10,7 @@
 
 ## 3. Effects Modernization & Engine Optimization
 * [ ] **SoulMate (`*SM*`) & Legacy Matrix Effects**:
-  * [ ] Refactor remaining heavy patterns (`PatternSMFire2021/2012`, `PatternSMNoise*`).
+  * [x] Refactor remaining heavy patterns (`PatternSMFire2021`, `PatternSMFire2012`, `PatternSMNoise`): hoisted loop invariants, replaced per-pixel float divide and `random()`/`%` calls with multiply/`random8()`/branch wrap, fixed `Bri == 256` wrap in `Fire2021`, passed `CRGBPalette16` by const ref and eliminated `static ihue` in `PatternSMNoise`.
   * [x] Audit bounds checking & loop variable underflows (`uint8_t` iterators vs native `int`) across `PatternSM*.h` (0 `uint8_t`/`uint16_t` loops remain; all 5 non-trivial `leds[XY(...)]` sites verified safe/clamped).
 * [ ] **Audio/FFT Optimization**: Evaluate replacing `kosme/arduinoFFT` with Espressif’s `esp-dsp` (leveraging ESP32-S3 LX7 PIE vector instructions).
 

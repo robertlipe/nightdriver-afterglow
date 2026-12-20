@@ -35,23 +35,25 @@ class PatternSMFire2021 : public EffectWithId<PatternSMFire2021>
 
     void Draw() override
     {
+        constexpr int yScale = 255 / MATRIX_HEIGHT;
         ff_x += step; // static uint32_t t += speed;
         for (int x = 0; x < MATRIX_WIDTH; x++)
         {
+            const int xOffset = x * deltaValue;
             for (int y = 0; y < MATRIX_HEIGHT; y++)
             {
-                int16_t Bri = inoise8(x * deltaValue, (y * deltaValue) - ff_x, ff_z) - (y * (255 / MATRIX_HEIGHT));
+                int16_t Bri = inoise8(xOffset, (y * deltaValue) - ff_x, ff_z) - (y * yScale);
                 uint8_t Col = Bri; // inoise8(x * deltaValue, (y * deltaValue) - ff_x, ff_z) - (y * (255 / MATRIX_HEIGHT));
                 if (Bri < 0)
                     Bri = 0;
-                if (Bri != 0)
-                    Bri = 256 - (Bri * 0.2f);
+                else if (Bri > 0)
+                    Bri = std::min<int16_t>(255, 256 - (Bri * 0.2f));
 
                 // Get the flame color using the black body radiation approximation, but when the palette is paused
                 // we make flame in that base color instead of the normal red
                 // NightDriver mod - invert Y argument.
 
-                nblend(g()->leds[XY(x, MATRIX_HEIGHT - 1 - y)], GetBlackBodyHeatColor(Col/255.0f, g()->ColorFromCurrentPalette(0, Bri)).fadeToBlackBy(255-Bri), pcnt);
+                nblend(g()->leds[XY(x, MATRIX_HEIGHT - 1 - y)], GetBlackBodyHeatColor(Col * (1.0f / 255.0f), g()->ColorFromCurrentPalette(0, Bri)).fadeToBlackBy(255 - Bri), pcnt);
             }
         }
 
