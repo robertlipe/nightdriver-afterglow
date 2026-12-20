@@ -1,7 +1,9 @@
 #pragma once
 
-#include "effectmanager.h"
+#include <array>
 #include <numeric>
+
+#include "effectmanager.h"
 
 // Derived from https://editor.soulmatelights.com/gallery/1509-noise-palettes
 // Cycles through 17 effects of pallette noise, looking like a surreal topo.
@@ -467,7 +469,7 @@ class PatternSMNoise : public EffectWithId<PatternSMNoise>
     uint16_t noisescale = 30; // scale is set dynamically once we've started up
 
     // This is the array that we keep our computed noise values in
-    uint8_t noise[MAX_DIMENSION][MAX_DIMENSION];
+    std::array<std::array<uint8_t, MAX_DIMENSION>, MAX_DIMENSION> noise{};
 
     uint8_t colorLoop = 0;
 

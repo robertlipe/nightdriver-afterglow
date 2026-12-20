@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+
 #include "effectmanager.h"
 
 
@@ -19,12 +21,12 @@ class PatternSMSunRadiation : public EffectWithId<PatternSMSunRadiation>
     // https://www.reddit.com/user/ldirko/
 
     // https://wokwi.com/arduino/projects/288134661735973389
-    CRGB chsvLut[256];
-    uint8_t bump[(MATRIX_WIDTH + 2) * (MATRIX_HEIGHT + 2)];
+    std::array<CRGB, 256> chsvLut{};
+    std::array<uint8_t, (MATRIX_WIDTH + 2) * (MATRIX_HEIGHT + 2)> bump{};
 
     void generateCHSVlut()
     {
-        for (int j = 0; j < 256; j++)
+        for (size_t j = 0; j < chsvLut.size(); j++)
             chsvLut[j] = HeatColor(j / 1.4); // 256 pallette color
     }
 

@@ -1,8 +1,10 @@
 #pragma once
 
+#include <array>
+#include <numeric>
+
 #include "effectmanager.h"
 #include "colordata.h"
-#include <numeric>
 
 // Derived from https://wokwi.com/projects/289218075224441356
 // N Glowing balls in orbit around each other around a rotating plane.
@@ -11,8 +13,8 @@ class PatternSMMetaBalls : public EffectWithId<PatternSMMetaBalls>
 {
   private:
 
-    int bx[5];
-    int by[5];
+    std::array<int, 5> bx{};
+    std::array<int, 5> by{};
 
     uint8_t dist(int x1, int y1, int x2, int y2)
     {
@@ -38,7 +40,7 @@ class PatternSMMetaBalls : public EffectWithId<PatternSMMetaBalls>
 
     void Draw() override
     {
-        for (int a = 0; a < 5; a++)
+        for (size_t a = 0; a < bx.size(); a++)
         {
             bx[a] = beatsin16(15 + a * 2, 0, MATRIX_WIDTH - 1, 0, a * 32);
             by[a] = beatsin16(18 + a * 2, 0, MATRIX_HEIGHT - 1, 0, a * 32);
@@ -48,7 +50,7 @@ class PatternSMMetaBalls : public EffectWithId<PatternSMMetaBalls>
             for (unsigned j = 0; j < MATRIX_HEIGHT - 1; j++)
             {
                 uint8_t sum = dist(i, j, bx[0], by[0]);
-                for (int a = 1; a < 5; a++)
+                for (size_t a = 1; a < bx.size(); a++)
                 {
                     sum = std::add_sat<uint8_t>(sum, dist(i, j, bx[a], by[a]));
                 }

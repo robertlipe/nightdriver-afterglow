@@ -11,11 +11,11 @@
 ## 3. Effects Modernization & Engine Optimization
 * [ ] **SoulMate (`*SM*`) & Legacy Matrix Effects**:
   * [ ] Refactor remaining heavy patterns (`PatternSMFire2021/2012`, `PatternSMNoise*`).
-  * [ ] Audit bounds checking & loop variable underflows (`uint8_t` iterators vs native `int`).
+  * [x] Audit bounds checking & loop variable underflows (`uint8_t` iterators vs native `int`) across `PatternSM*.h` (0 `uint8_t`/`uint16_t` loops remain; all 5 non-trivial `leds[XY(...)]` sites verified safe/clamped).
 * [ ] **Audio/FFT Optimization**: Evaluate replacing `kosme/arduinoFFT` with Espressif’s `esp-dsp` (leveraging ESP32-S3 LX7 PIE vector instructions).
 
 ## 4. Core Firmware Modernization (C++26 Standards)
 * [ ] **Retire TaskManager VAXian Idle Spinners (`taskmgr.cpp`)**: Replace Dave's legacy VAX-era `IdleTask` busy-loop CPU-burn architecture (`Idle0` and `Idle1` spinning at `tskIDLE_PRIORITY + 1`) with native FreeRTOS idle hooks (`vApplicationIdleHook`) or tickless idle accounting. The current custom idle tasks consume massive CPU cycles simply measuring unspent time, starve priority 0 tasks like `prvIdleTask` (which reaps deleted task memory and stacks), and generate heat on battery/USB devices for zero architectural benefit.
-* [ ] **Data Structures**: Migrate raw C arrays to `std::array` across effects and math classes for bounds safety and range support.
+* [x] **Data Structures**: Migrated remaining raw C arrays in `include/effects/matrix/PatternSM*.h` (`PatternSMSunRadiation`, `PatternSMWisp`, `PatternSMNoise`, `PatternSMMetaBalls`, `PatternSMSquaresAndDots`) to value-initialized `std::array` and `.size()`-bounded loops.
 * [x] **Memory Operations**: Audited manual `memset`/`memcpy` in network/display buffers and effects; migrated `GFXBase::Clear`, `HUB75GFX::Clear`, `VICESocketServer`/`LEDViewer` `_address`, `PatternCGTetris`, and `PatternSMWisp` to `std::fill_n`/`std::fill`/`std::copy_n`/`= {}`. Kept wire-format/byte-buffer `std::memcpy` (`byte_utils.h`, `websocketserver.h`, `nd_network.cpp`, `socketserver.cpp`, `ledbuffer.cpp`) and overlapping `memmove` (`hub75gfx.cpp`) as intentional.
 * [x] **Ownership / Allocations**: Audited raw `new`/`delete`/`malloc`/`calloc`/`free` across `src/` and `include/`; replaced remaining `_leds.reset(new CRGB[count])` (`ledbuffer.cpp`) and `_boids.reset(new Boid[MATRIX_WIDTH])` (`gfxbase.cpp`) with `std::make_unique`. Kept OOM-fallback `malloc`/`free` scratch buffers (`logger.cpp`, `console.cpp`, `debug_cli.cpp`), ArduinoJson's PSRAM `free()` hook (`jsonserializer.cpp`), and `ws281xgfx.cpp`'s `calloc`/`free` for `GFXBase::leds` as intentional.

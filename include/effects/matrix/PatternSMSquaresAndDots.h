@@ -1,8 +1,9 @@
 #pragma once
 
-#include "effectmanager.h"
-
 #include <algorithm>
+#include <array>
+
+#include "effectmanager.h"
 
 // Inspired from https://editor.soulmatelights.com/gallery/843-squares-and-dots
 // This looks better on 2812's than on HUB75.
@@ -10,9 +11,18 @@
 class PatternSMSquaresAndDots : public EffectWithId<PatternSMSquaresAndDots>
 {
   private:
-    const uint8_t sprites[2][3][3] = {
-        1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0,
-    };
+    static constexpr std::array<std::array<std::array<uint8_t, 3>, 3>, 2> sprites = {{
+        {{
+            {{1, 1, 1}},
+            {{1, 0, 1}},
+            {{1, 1, 1}},
+        }},
+        {{
+            {{0, 0, 0}},
+            {{0, 1, 0}},
+            {{0, 0, 0}},
+        }},
+    }};
 
   public:
     PatternSMSquaresAndDots() : EffectWithId<PatternSMSquaresAndDots>("Squares and Dots")
