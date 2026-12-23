@@ -14,7 +14,7 @@ class PatternSMSpiroPulse : public EffectWithId<PatternSMSpiroPulse>
     static constexpr int CenterX = ((MATRIX_WIDTH / 2) - 0.5);
     static constexpr int CenterY = ((MATRIX_HEIGHT / 2) - 0.5);
     bool incenter {false};
-    uint8_t AM {1};
+    int AM {1};
     float Angle {0.f};
     bool change = true;
 
@@ -56,7 +56,7 @@ class PatternSMSpiroPulse : public EffectWithId<PatternSMSpiroPulse>
         {
             g()->drawPixelXYF_Wu((CenterX + sin(t + (Angle * i)) * radX),
                 MATRIX_HEIGHT - 1 - (CenterY + cos(t + (Angle * i)) * radY),
-                ColorFromPalette(HeatColors_p, t * 10 + ((256 / AM) * i)));
+                ColorFromPalette(HeatColors_p, static_cast<uint8_t>(static_cast<int>(t * 10.0f) + ((256 / AM) * i))));
         }
     }
 };

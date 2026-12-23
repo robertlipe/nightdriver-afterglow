@@ -102,7 +102,7 @@ class Boid
     uint8_t colorIndex = 0;
     float mass;
 
-    boolean enabled = true;
+    bool enabled = true;
 
     Boid() {}
 
@@ -112,7 +112,7 @@ class Boid
       location = PVector(x, y);
       maxspeed = 1.5;
       maxforce = 0.05;
-      mass = random(1.0,1.4);
+      mass = map(static_cast<float>(random(0, 1000)), 0.0f, 1000.0f, 1.0f, 1.4f);
       hue = random(40,255);
     }
 

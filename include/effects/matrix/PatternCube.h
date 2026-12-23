@@ -268,8 +268,8 @@ class PatternCube : public EffectWithId<PatternCube>
 
         rotate(Angx, Angy, OxEff, OyEff, focalEff);
 
-        // Draw as many cubes as will fit horizontally, stepping by the smaller dimension
-        for (uint32_t xOffset = 0; (int)xOffset < MATRIX_WIDTH; xOffset += tileSize)
+        // Draw as many full cubes as will fit horizontally, stepping by the smaller dimension
+        for (int xOffset = 0; tileSize > 0 && xOffset + tileSize <= MATRIX_WIDTH; xOffset += tileSize)
         {
             CRGB color = g()->ColorFromCurrentPalette(hue + 64 + xOffset);
 

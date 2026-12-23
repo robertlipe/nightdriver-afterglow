@@ -48,8 +48,8 @@ class PatternSMBubbles : public EffectWithId<PatternSMBubbles>
         {
             bubble.boid = Boid(random(MATRIX_WIDTH), 0);
             bubble.boid.hue = random(40, 255);
-            bubble.mass = random(1.0f, 2.5f);
-            bubble.scale = random(0.5f, 68.5f);
+            bubble.mass = map(static_cast<float>(random(0, 1000)), 0.0f, 1000.0f, 1.0f, 2.5f);
+            bubble.scale = map(static_cast<float>(random(0, 1000)), 0.0f, 1000.0f, 0.5f, 68.5f);
         }
     }
 
@@ -85,15 +85,15 @@ class PatternSMBubbles : public EffectWithId<PatternSMBubbles>
             bubble.boid.velocity.y = -((float)cos8(angle) * 0.0078125f - 1.0f);
             bubble.boid.update();
 
-            g()->drawPixelXYF_Wu(bubble.boid.location.x, MATRIX_HEIGHT - 1 - bubble.boid.location.y,
-                         ColorFromPalette(OceanColors_p, bubble.boid.hue * 15, bubble.bbrightness, LINEARBLEND));
-
-            if (bubble.boid.location.x < 0 || bubble.boid.location.x >= MATRIX_WIDTH || bubble.boid.location.y < 0 ||
-                bubble.boid.location.y >= MATRIX_HEIGHT)
+            if (bubble.boid.location.x < 0 || bubble.boid.location.x > MATRIX_WIDTH - 1 || bubble.boid.location.y < 0 ||
+                bubble.boid.location.y > MATRIX_HEIGHT - 1)
             {
                 bubble.boid.location.x = random(MATRIX_WIDTH);
                 bubble.boid.location.y = 0;
             }
+
+            g()->drawPixelXYF_Wu(bubble.boid.location.x, MATRIX_HEIGHT - 1 - bubble.boid.location.y,
+                         ColorFromPalette(OceanColors_p, bubble.boid.hue * 15, bubble.bbrightness, LINEARBLEND));
         }
         fadeAllChannelsToBlackBy(105);
         x += speed;

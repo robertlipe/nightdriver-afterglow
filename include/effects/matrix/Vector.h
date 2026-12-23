@@ -87,7 +87,7 @@ public:
 
     bool operator!=(const Vector2 &v) const
     {
-        return !(x == y);
+        return !(*this == v);
     }
 
     Vector2 operator+(const Vector2 &v) const

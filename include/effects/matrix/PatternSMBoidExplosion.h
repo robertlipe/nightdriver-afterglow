@@ -23,7 +23,7 @@ class PatternSMBoidExplosion : public EffectWithId<PatternSMBoidExplosion>
     Boid boids[NUM_PARTICLES]; // this makes the boids
 
     CRGBPalette16 currentPalette;
-    TBlendType currentBlending;
+    TBlendType currentBlending = LINEARBLEND;
 
     void ChangePalettePeriodically()
     {
@@ -173,8 +173,13 @@ class PatternSMBoidExplosion : public EffectWithId<PatternSMBoidExplosion>
             {
                 attractor.UpdateLocation();
             }
-            g()->drawPixelXYF_Wu(boid.location.x, MATRIX_HEIGHT - 1 - boid.location.y,
-                         ColorFromPalette(currentPalette, boid.hue, 255, currentBlending));
+            const float drawY = MATRIX_HEIGHT - 1 - boid.location.y;
+            if (boid.location.x >= 0.0f && boid.location.x <= static_cast<float>(MATRIX_WIDTH - 1) &&
+                drawY >= 0.0f && drawY <= static_cast<float>(MATRIX_HEIGHT - 1))
+            {
+                g()->drawPixelXYF_Wu(boid.location.x, drawY,
+                             ColorFromPalette(currentPalette, boid.hue, 255, currentBlending));
+            }
             boids[i] = boid;
         }
     }

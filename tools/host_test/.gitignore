@@ -1,2 +1,14 @@
 test_gfxbase
 test_gfxbase.dSYM
+test_effects
+test_effects.dSYM
+test_patterns
+test_patterns.dSYM
+test_patterns_37x23
+test_patterns_37x23.dSYM
+test_patterns_480x320
+test_patterns_480x320.dSYM
+test_hex
+test_hex.dSYM
+test_strip
+test_strip.dSYM
