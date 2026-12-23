@@ -36,6 +36,7 @@ struct HostAnalyzer
     std::array<float, kNumBands> _peaks{};
 
     float VURatio() const { return _vuRatio; }
+    float VURatioFade() const { return _vuRatio; }
     float PeakVU() const { return _peakVU; }
     float MinVU() const { return _minVU; }
     float getPeak(size_t band) const { return band < kNumBands ? _peaks[band] : 0.0f; }

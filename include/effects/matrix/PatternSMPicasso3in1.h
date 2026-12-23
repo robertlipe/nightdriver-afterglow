@@ -55,8 +55,8 @@ class PatternSMPicasso3in1 : public EffectWithId<PatternSMPicasso3in1>
 
             for (int i = 0; i < enlargedObjectNUM; i++)
             {
-                trackingObjects[i].posX = random8(MATRIX_WIDTH);
-                trackingObjects[i].posY = random8(MATRIX_HEIGHT);
+                trackingObjects[i].posX = random(MATRIX_WIDTH);
+                trackingObjects[i].posY = random(MATRIX_HEIGHT);
 
                 // curr->color = CHSV(random(1U, 255U), 255U, 255U);
                 trackingObjects[i].hue = random8();

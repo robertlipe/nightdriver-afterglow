@@ -29,15 +29,18 @@
 #pragma once
 
 #include <algorithm>
+#include <cassert>
 #include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <random>
 #include <string>
+#include <type_traits>
 
 using byte = uint8_t;
 using boolean = bool;
+using uint = unsigned int;
 using word = uint16_t;
 
 inline unsigned long g_hostMillis = 1000;
@@ -68,10 +71,33 @@ inline float map(float x, float inMin, float inMax, float outMin, float outMax)
     return (x - inMin) * (outMax - outMin) / (inMax - inMin) + outMin;
 }
 
+inline float fmap(float x, float inMin, float inMax, float outMin, float outMax)
+{
+    return map(x, inMin, inMax, outMin, outMax);
+}
+
 template <typename T>
 inline T constrain(T x, T lo, T hi)
 {
     return std::max(lo, std::min(hi, x));
+}
+
+template <typename T>
+constexpr T sq(T x)
+{
+    return x * x;
+}
+
+template <typename T, typename U>
+constexpr auto min(T a, U b) { return (a < b) ? a : b; }
+
+template <typename T, typename U>
+constexpr auto max(T a, U b) { return (a > b) ? a : b; }
+
+template <typename E>
+constexpr auto to_value(E e) noexcept
+{
+    return static_cast<std::underlying_type_t<E>>(e);
 }
 
 inline float radians(float deg) { return deg * 0.017453292519943295f; }
@@ -112,3 +138,12 @@ public:
         return String(substr(from, to - from));
     }
 };
+
+struct HostSerial
+{
+    template <typename T> void print(const T&) {}
+    template <typename T> void println(const T&) {}
+    void println() {}
+};
+
+inline HostSerial Serial;

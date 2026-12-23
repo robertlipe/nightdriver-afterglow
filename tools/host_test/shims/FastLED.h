@@ -22,8 +22,9 @@
 //
 // Description:
 //
-//    Minimal FastLED color, palette, lib8tion math, and noise shim for host
-//    C++26 ASan/UBSan effect testing.
+//    Minimal FastLED external-library shim (color types, palettes, lib8tion
+//    math, and noise) for compiling real GFXBase/HexagonGFX and effect
+//    headers under host C++26 ASan/UBSan.
 //
 //---------------------------------------------------------------------------
 
@@ -36,11 +37,17 @@
 #include <cmath>
 #include <cstdint>
 
+using accum88 = uint16_t;
+using fract8 = uint8_t;
+using fract16 = uint16_t;
+
 struct CRGB
 {
-    uint8_t r = 0;
-    uint8_t g = 0;
-    uint8_t b = 0;
+    union { uint8_t r = 0; uint8_t red; };
+    union { uint8_t g = 0; uint8_t green; };
+    union { uint8_t b = 0; uint8_t blue; };
+
+    using HTMLColorCode = uint32_t;
 
     constexpr CRGB() = default;
     constexpr CRGB(uint8_t r_, uint8_t g_, uint8_t b_) : r(r_), g(g_), b(b_) {}
@@ -49,7 +56,8 @@ struct CRGB
           g(static_cast<uint8_t>((hex >> 8) & 0xFF)),
           b(static_cast<uint8_t>(hex & 0xFF)) {}
 
-    constexpr bool operator==(const CRGB& o) const = default;
+    constexpr bool operator==(const CRGB& o) const { return r == o.r && g == o.g && b == o.b; }
+    constexpr explicit operator bool() const { return r || g || b; }
     constexpr uint8_t operator[](size_t i) const { return i == 0 ? r : (i == 1 ? g : b); }
     constexpr uint8_t& operator[](size_t i) { return i == 0 ? r : (i == 1 ? g : b); }
 
@@ -58,6 +66,19 @@ struct CRGB
         r = static_cast<uint8_t>((static_cast<uint16_t>(r) * (scale + 1)) >> 8);
         g = static_cast<uint8_t>((static_cast<uint16_t>(g) * (scale + 1)) >> 8);
         b = static_cast<uint8_t>((static_cast<uint16_t>(b) * (scale + 1)) >> 8);
+        return *this;
+    }
+
+    constexpr CRGB& nscale8_video(uint8_t scale)
+    {
+        if (scale == 0)
+        {
+            r = g = b = 0;
+            return *this;
+        }
+        r = r ? static_cast<uint8_t>(std::max(1, (r * (scale + 1)) >> 8)) : 0;
+        g = g ? static_cast<uint8_t>(std::max(1, (g * (scale + 1)) >> 8)) : 0;
+        b = b ? static_cast<uint8_t>(std::max(1, (b * (scale + 1)) >> 8)) : 0;
         return *this;
     }
 
@@ -82,6 +103,31 @@ struct CRGB
         return *this;
     }
 
+    constexpr CRGB& operator|=(const CRGB& o)
+    {
+        r = std::max(r, o.r);
+        g = std::max(g, o.g);
+        b = std::max(b, o.b);
+        return *this;
+    }
+
+    constexpr CRGB& operator%=(uint8_t scale)
+    {
+        return nscale8(scale);
+    }
+
+    constexpr uint8_t getLuma() const
+    {
+        return static_cast<uint8_t>((r * 54 + g * 183 + b * 19) >> 8);
+    }
+
+    constexpr CRGB scale8(uint8_t s) const
+    {
+        CRGB c = *this;
+        c.nscale8(s);
+        return c;
+    }
+
     static constexpr uint32_t Black = 0x000000;
     static constexpr uint32_t White = 0xFFFFFF;
     static constexpr uint32_t Red = 0xFF0000;
@@ -104,13 +150,17 @@ struct CRGB
     static constexpr uint32_t YellowGreen = 0x9ACD32;
     static constexpr uint32_t Gray = 0x808080;
     static constexpr uint32_t Grey = 0x808080;
+    static constexpr uint32_t DarkGreen = 0x006400;
+    static constexpr uint32_t Lime = 0x00FF00;
+    static constexpr uint32_t Aqua = 0x00FFFF;
+    static constexpr uint32_t Magenta2 = 0xFF00FF;
 };
 
 struct CHSV
 {
-    uint8_t h = 0;
-    uint8_t s = 255;
-    uint8_t v = 255;
+    union { uint8_t h = 0; uint8_t hue; };
+    union { uint8_t s = 255; uint8_t sat; };
+    union { uint8_t v = 255; uint8_t val; };
 
     constexpr CHSV() = default;
     constexpr CHSV(uint8_t h_, uint8_t s_, uint8_t v_) : h(h_), s(s_), v(v_) {}
@@ -136,12 +186,31 @@ struct CRGBPalette16
 {
     std::array<CRGB, 16> entries{};
     constexpr CRGBPalette16() = default;
+    CRGBPalette16(const CRGB& c) { entries.fill(c); }
+    CRGBPalette16(const CRGB& a, const CRGB& b)
+    {
+        for (size_t i = 0; i < 16; ++i)
+            entries[i] = (i < 8) ? a : b;
+    }
+    CRGBPalette16(const CRGB& a, const CRGB& b, const CRGB& c)
+    {
+        for (size_t i = 0; i < 16; ++i)
+            entries[i] = (i < 5) ? a : (i < 11 ? b : c);
+    }
+    CRGBPalette16(const CRGB& a, const CRGB& b, const CRGB& c, const CRGB& d)
+    {
+        for (size_t i = 0; i < 16; ++i)
+            entries[i] = (i < 4) ? a : (i < 8 ? b : (i < 12 ? c : d));
+    }
     CRGB& operator[](size_t i) { return entries[i % 16]; }
     const CRGB& operator[](size_t i) const { return entries[i % 16]; }
+    bool operator==(const CRGBPalette16& o) const = default;
 };
 
 using CRGBPalette256 = std::array<CRGB, 256>;
 using TProgmemRGBPalette16 = CRGBPalette16;
+using TProgmemRGBGradientPalette_byte = uint8_t;
+using TProgmemRGBGradientPalettePtr = const TProgmemRGBGradientPalette_byte*;
 
 inline const CRGBPalette16 RainbowColors_p{};
 inline const CRGBPalette16 HeatColors_p{};
@@ -168,6 +237,19 @@ inline CRGB HeatColor(uint8_t temperature)
 inline uint8_t qadd8(uint8_t a, uint8_t b) { return static_cast<uint8_t>(std::min<int>(255, a + b)); }
 inline uint8_t qsub8(uint8_t a, uint8_t b) { return static_cast<uint8_t>(std::max<int>(0, a - b)); }
 inline uint8_t scale8(uint8_t i, uint8_t s) { return static_cast<uint8_t>((static_cast<uint16_t>(i) * (s + 1)) >> 8); }
+inline uint8_t map8(uint8_t in, uint8_t rangeStart, uint8_t rangeEnd)
+{
+    const uint8_t rangeWidth = static_cast<uint8_t>(rangeEnd - rangeStart);
+    return static_cast<uint8_t>(rangeStart + scale8(in, rangeWidth));
+}
+inline uint8_t ease8InOutApprox(uint8_t i)
+{
+    if (i < 64)
+        return static_cast<uint8_t>(i / 2);
+    if (i > 191)
+        return static_cast<uint8_t>(255 - ((255 - i) / 2));
+    return i;
+}
 inline uint8_t dim8_video(uint8_t x) { return static_cast<uint8_t>((static_cast<uint16_t>(x) * x) >> 8); }
 inline uint8_t random8() { return static_cast<uint8_t>(random(0, 256)); }
 inline uint8_t random8(uint8_t lim) { return lim == 0 ? 0 : static_cast<uint8_t>(random(0, lim)); }
@@ -182,6 +264,12 @@ inline uint8_t sin8(uint8_t x)
 }
 
 inline uint8_t cos8(uint8_t x) { return sin8(static_cast<uint8_t>(x + 64)); }
+
+inline uint8_t beat8(accum88 beats_per_minute, uint32_t timebase = 0)
+{
+    const float t = static_cast<float>(millis() - timebase) * (static_cast<float>(beats_per_minute) / 60000.0f);
+    return static_cast<uint8_t>(static_cast<int>(t * 256.0f) & 0xFF);
+}
 
 inline uint8_t beatsin8(uint16_t bpm, uint8_t lowest = 0, uint8_t highest = 255, uint32_t timebase = 0, uint8_t phase = 0)
 {
@@ -213,6 +301,45 @@ inline uint8_t inoise8(uint16_t x, uint16_t y = 0, uint16_t z = 0)
     return static_cast<uint8_t>(std::clamp(128.0f + 63.0f * v, 0.0f, 255.0f));
 }
 
+inline int8_t inoise8_raw(uint16_t x, uint16_t y = 0, uint16_t z = 0)
+{
+    return static_cast<int8_t>(static_cast<int>(inoise8(x, y, z)) - 128);
+}
+
+inline void fill_palette(CRGB* leds, uint16_t numToFill, uint8_t startIndex, uint8_t incIndex,
+                         const CRGBPalette16& pal, uint8_t brightness = 255, TBlendType blendType = LINEARBLEND)
+{
+    uint8_t idx = startIndex;
+    for (uint16_t i = 0; i < numToFill; ++i)
+    {
+        leds[i] = ColorFromPalette(pal, idx, brightness, blendType);
+        idx = static_cast<uint8_t>(idx + incIndex);
+    }
+}
+
+inline uint32_t random_range(uint32_t min, uint32_t max)
+{
+    return (max <= min) ? min : static_cast<uint32_t>(random(static_cast<long>(min), static_cast<long>(max)));
+}
+
+inline int random_range(int min, int max)
+{
+    return (max <= min) ? min : static_cast<int>(random(min, max));
+}
+
+inline float random_range(float min, float max)
+{
+    if (max <= min)
+        return min;
+    return map(static_cast<float>(random(0, 10000)), 0.0f, 10000.0f, min, max);
+}
+
+inline uint16_t inoise16(uint32_t x, uint32_t y = 0, uint32_t z = 0)
+{
+    const float v = std::sinf((x >> 8) * 0.01f) * std::cosf((y >> 8) * 0.01f) + std::sinf((z >> 8) * 0.01f);
+    return static_cast<uint16_t>(std::clamp(32768.0f + 16383.0f * v, 0.0f, 65535.0f));
+}
+
 inline void fill_solid(CRGB* target, int num, const CRGB& color)
 {
     for (int i = 0; i < num; ++i)
@@ -228,6 +355,10 @@ inline void fadeToBlackBy(CRGB* leds, int num, uint8_t fadeBy)
 
 inline void blur1d(CRGB*, uint16_t, uint8_t) {}
 inline void blur2d(CRGB*, uint8_t, uint8_t, uint8_t) {}
+inline void nblendPaletteTowardPalette(CRGBPalette16& current, CRGBPalette16& target, uint8_t = 24)
+{
+    current = target;
+}
 
 inline CRGB blend(const CRGB& a, const CRGB& b, uint8_t amountOfB)
 {
@@ -256,21 +387,58 @@ inline void hsv2rgb_spectrum(const CHSV& hsv, CRGB& rgb)
     rgb = static_cast<CRGB>(hsv);
 }
 
+inline void hsv2rgb_rainbow(const CHSV& hsv, CRGB& rgb)
+{
+    rgb = static_cast<CRGB>(hsv);
+}
+
+inline CHSV rgb2hsv_approximate(const CRGB& rgb)
+{
+    return CHSV(rgb.r, rgb.g, rgb.b);
+}
+
+struct HostLEDController
+{
+    CRGB* _leds = nullptr;
+    size_t _numLeds = 0;
+    CRGB* leds() const { return _leds; }
+    CRGB& operator[](int i) const { return _leds[i]; }
+    int size() const { return static_cast<int>(_numLeds); }
+    void showLeds(uint8_t = 255) {}
+};
+
 struct HostFastLED
 {
+    size_t _numLeds = 0;
+    CRGB* _leds = nullptr;
+    mutable HostLEDController _ctrl;
+    size_t size() const { return _numLeds; }
+    int count() const { return _numLeds ? 1 : 0; }
+    CRGB* leds() const { return _leds; }
+    HostLEDController& operator[](int) const
+    {
+        _ctrl._leds = _leds;
+        _ctrl._numLeds = _numLeds;
+        return _ctrl;
+    }
     uint8_t getBrightness() const { return 255; }
     void setBrightness(uint8_t) {}
     void show() {}
-    void clear() {}
+    void showColor(const CRGB&, uint8_t = 255) {}
+    void clear(bool = false) {}
 };
 
 inline HostFastLED FastLED;
 
+#ifndef _HOST_CONCAT_IMPL
+#define _HOST_CONCAT_IMPL(a, b) a##b
+#define _HOST_CONCAT(a, b) _HOST_CONCAT_IMPL(a, b)
+#endif
 #ifndef EVERY_N_MILLIS
 #define EVERY_N_MILLIS(ms) \
-    static unsigned long _every_last_##__LINE__ = 0; \
-    if ((millis() - _every_last_##__LINE__) >= static_cast<unsigned long>(ms) && \
-        ((_every_last_##__LINE__ = millis()), true))
+    static unsigned long _HOST_CONCAT(_every_last_, __LINE__) = 0; \
+    if ((millis() - _HOST_CONCAT(_every_last_, __LINE__)) >= static_cast<unsigned long>(ms) && \
+        ((_HOST_CONCAT(_every_last_, __LINE__) = millis()), true))
 #endif
 #ifndef EVERY_N_SECONDS
 #define EVERY_N_SECONDS(s) EVERY_N_MILLIS((s) * 1000UL)

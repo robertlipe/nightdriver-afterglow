@@ -1,6 +1,6 @@
 //+--------------------------------------------------------------------------
 //
-// File:        gfxbase.h (host test shim)
+// File:        gfxbase.h (host test forwarder)
 //
 // NightDriverStrip - (c) 2026 Robert Lipe.  All Rights Reserved.
 //
@@ -24,4 +24,4 @@
 
 #pragma once
 
-#include "ledstripeffect.h"
+#include "../../../include/gfxbase.h"

@@ -110,8 +110,9 @@ public:
                 float n = noise(pixel.x, pixel.y, time);
 
                 // Map noise to color
-                uint8_t hue = (hueOffset + static_cast<uint8_t>((n + 1.0f) * 127.5f)) % 256;
-                auto brightness = static_cast<uint8_t>((n + 1.0f) * 127.5f);
+                const uint8_t mapped = static_cast<uint8_t>(std::clamp((n + 1.0f) * 127.5f, 0.0f, 255.0f));
+                uint8_t hue = static_cast<uint8_t>((hueOffset + mapped) % 256);
+                auto brightness = mapped;
 
                 if (brightness > 30) {
                     CRGB color = ColorFromPalette(g()->GetCurrentPalette(), hue, brightness, LINEARBLEND);

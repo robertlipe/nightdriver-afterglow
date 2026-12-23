@@ -73,14 +73,14 @@ public:
     auto graphics = static_cast<GFXBase *>(_GFX[0].get());
     graphics->DimAll(254);
 
-    for (int offset = 0; offset < MATRIX_CENTER_X; offset++)
+    const int maxOffset = std::min(MATRIX_CENTER_X, MATRIX_CENTER_Y);
+    for (int offset = 0; offset < maxOffset; offset++)
     {
       int hue = 255 - (offset * 16 + hueoffset);
       CRGB color = graphics->ColorFromCurrentPalette(hue);
       int x = graphics->mapcos8(theta, offset, (MATRIX_WIDTH - 1) - offset);
       int y = graphics->mapsin8(theta, offset, (MATRIX_HEIGHT - 1) - offset);
-      uint16_t xzy = graphics->xy(x, y);
-      graphics->leds[xzy] = color;
+      graphics->setPixel(x, y, color);
     }
 
     EVERY_N_MILLIS(25)

@@ -21,12 +21,12 @@ class PatternSMGravityBalls : public EffectWithId<PatternSMGravityBalls>
 
     float newpos()
     {
-        return random(0.1F, 22.0F);
+        return map(static_cast<float>(random(0, 1000)), 0.0f, 1000.0f, 0.1F, 22.0F);
     }
 
     float newvel()
     {
-        return random(0.1F, 1.0F);
+        return map(static_cast<float>(random(0, 1000)), 0.0f, 1000.0f, 0.1F, 1.0F);
     }
 
   public:
@@ -45,9 +45,9 @@ class PatternSMGravityBalls : public EffectWithId<PatternSMGravityBalls>
         {
             ball.velx = (beatsin16(random(1, 2) + ball.vely, 0, MATRIX_WIDTH, MATRIX_HEIGHT) / (float)MATRIX_HEIGHT) + 0.1F;
             ball.vely = (beatsin16(5 + ball.vely, 0, MATRIX_WIDTH, MATRIX_HEIGHT) / (float)MATRIX_HEIGHT) + 0.5F;
-            ball.posx = random(1.01F, float(MATRIX_HEIGHT));
-            ball.posy = random(1.0F, float(MATRIX_WIDTH));
-            ball.accel = random(0.1F, 1.0F);
+            ball.posx = map(static_cast<float>(random(0, 1000)), 0.0f, 1000.0f, 1.01F, float(MATRIX_HEIGHT));
+            ball.posy = map(static_cast<float>(random(0, 1000)), 0.0f, 1000.0f, 1.0F, float(MATRIX_WIDTH));
+            ball.accel = map(static_cast<float>(random(0, 1000)), 0.0f, 1000.0f, 0.1F, 1.0F);
         }
     }
 

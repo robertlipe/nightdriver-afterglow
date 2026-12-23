@@ -24,4 +24,13 @@
 
 #pragma once
 
-#include "ledstripeffect.h"
+class GFXBase;
+
+struct HostEffectManager
+{
+    bool _vuVisible = false;
+    GFXBase* _activeGfx = nullptr;
+
+    bool IsVUVisible() const { return _vuVisible; }
+    GFXBase* g() const { return _activeGfx; }
+};

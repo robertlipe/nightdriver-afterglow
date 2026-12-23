@@ -22,35 +22,53 @@
 //
 // Description:
 //
-//    Minimal host-side shim for LEDStripEffect/GFXBase/EffectWithId built
-//    on top of the shared Arduino.h, FastLED.h, ArduinoJson.h, esp_log.h,
-//    and soundanalyzer.h shims.
+//    Thin host-side shim for LEDStripEffect/EffectWithId/BeatEffectBase built
+//    on top of the REAL include/gfxbase.h + src/gfxbase.cpp.
+//    All drawing primitives (BresenhamLine, drawLine, drawPixelXYF_Wu, DimAll,
+//    Caleidoscope*, Move*, Noise, etc.) come directly from src/gfxbase.cpp.
 //
 //---------------------------------------------------------------------------
 
 #pragma once
 
-#include "Arduino.h"
-#include "ArduinoJson.h"
-#include "FastLED.h"
-#include "esp_log.h"
 #include "globals.h"
+#include "ArduinoJson.h"
+#include "gfxbase.h"
 #include "soundanalyzer.h"
+#include "systemcontainer.h"
 
 #include <algorithm>
-#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
-#include <string>
+#include <numbers>
 #include <vector>
+
+class HexagonGFX;
+
+#include "effects.h"
+
+#ifndef SET_VALUE
+#define SET_VALUE(x, v) ((x) = (v))
+#endif
+#ifndef DECLARE_EFFECT_SETTING_SPECS
+#define DECLARE_EFFECT_SETTING_SPECS(name) EffectSettingSpecs name
+#endif
+#ifndef RETURN_IF_SET
+#define RETURN_IF_SET(name, key, var, val) do { if ((name) == (key)) return true; } while (0)
+#endif
 
 inline CRGB RandomSaturatedColor()
 {
     return CRGB(static_cast<uint8_t>(random(0, 256)),
                 static_cast<uint8_t>(random(0, 256)),
                 static_cast<uint8_t>(random(0, 256)));
+}
+
+inline CRGB RandomRainbowColor()
+{
+    return static_cast<CRGB>(CHSV(static_cast<uint8_t>(random(0, 256)), 255, 255));
 }
 
 #include "interfaces.h"
@@ -66,251 +84,45 @@ inline SettingSpec::SettingSpec(const char* n, const char* fn, SettingType t, do
 inline String SettingSpec::TypeName() const { return ""; }
 
 using EffectSettingSpecs = std::vector<SettingSpec>;
-#include "effects/matrix/Boid.h"
 
-class HostPatternGFX
+// Minimal backing-buffer subclass of the REAL GFXBase.
+// Only provides the hardware pixel array, bounds check, and OOB/write counters.
+class HostMatrixGFX : public GFXBase
 {
 public:
-    int _width = MATRIX_WIDTH;
-    int _height = MATRIX_HEIGHT;
     std::vector<CRGB> _backing;
-    CRGB* leds = nullptr;
-    std::vector<Boid> _boids;
     int _oobCount = 0;
     int _pixelsDrawn = 0;
 
-    HostPatternGFX(int w = MATRIX_WIDTH, int h = MATRIX_HEIGHT)
-        : _width(w), _height(h),
-          _backing(static_cast<size_t>(w) * h),
-          _boids(static_cast<size_t>(std::max(w, h)))
+    HostMatrixGFX(int w = MATRIX_WIDTH, int h = MATRIX_HEIGHT)
+        : GFXBase(w, h), _backing(static_cast<size_t>(w) * h)
     {
         leds = _backing.data();
+        _ledcount = _backing.size();
+        FastLED._numLeds = _ledcount;
+        FastLED._leds = leds;
     }
 
-    int width() const { return _width; }
-    int height() const { return _height; }
-    int GetLEDCount() const { return static_cast<int>(_backing.size()); }
-
-    int XY(int x, int y)
+    uint16_t xy(uint16_t x, uint16_t y) const noexcept override
     {
-        if (x < 0 || x >= _width || y < 0 || y >= _height)
-        {
-            ++_oobCount;
-            std::fprintf(stderr, "OOB XY(%d, %d) on %dx%d\n", x, y, _width, _height);
-            std::abort();
-        }
-        return y * _width + x;
+        if (x >= static_cast<uint16_t>(_width) || y >= static_cast<uint16_t>(_height))
+            return static_cast<uint16_t>(_ledcount);
+        return static_cast<uint16_t>(y * _width + x);
     }
 
-    uint16_t xy(int x, int y) { return static_cast<uint16_t>(XY(x, y)); }
-
-    int mapcos8(uint8_t theta, int lo, int hi) const
-    {
-        return static_cast<int>(map(static_cast<float>(cos8(theta)), 0.0f, 255.0f, static_cast<float>(lo), static_cast<float>(hi)));
-    }
-
-    int mapsin8(uint8_t theta, int lo, int hi) const
-    {
-        return static_cast<int>(map(static_cast<float>(sin8(theta)), 0.0f, 255.0f, static_cast<float>(lo), static_cast<float>(hi)));
-    }
-
-    uint8_t beatcos8(uint16_t bpm, uint8_t lowest = 0, uint8_t highest = 255, uint32_t timebase = 0, uint8_t phase = 0) const
-    {
-        return ::beatcos8(bpm, lowest, highest, timebase, phase);
-    }
-
-    void fillScreen(uint16_t)
-    {
-        std::fill(_backing.begin(), _backing.end(), CRGB(0, 0, 0));
-    }
-
-    void Clear()
-    {
-        std::fill(_backing.begin(), _backing.end(), CRGB(0, 0, 0));
-    }
-
-    void DimAll(uint8_t value)
-    {
-        for (auto& px : _backing)
-            px.nscale8(value);
-    }
-
-    void BlurFrame(uint8_t amount)
-    {
-        DimAll(static_cast<uint8_t>(255 - amount));
-    }
-
-    void blurColumns(CRGB*, uint16_t w, uint16_t h, int startRow, uint8_t blurAmount)
-    {
-        if (startRow < 0)
-            startRow = 0;
-        for (int x = 0; x < static_cast<int>(w) && x < _width; ++x)
-            for (int y = startRow; y < static_cast<int>(h) && y < _height; ++y)
-                leds[static_cast<size_t>(y) * _width + x].nscale8(blurAmount);
-    }
-
-    void setPixel(int x, int y, const CRGB& c)
+    void drawPixel(int16_t x, int16_t y, uint16_t color) override
     {
         if (x < 0 || x >= _width || y < 0 || y >= _height)
         {
             ++_oobCount;
             return;
         }
-        leds[static_cast<size_t>(y) * _width + x] = c;
+        leds[static_cast<size_t>(y) * _width + x] = from16Bit(color);
         ++_pixelsDrawn;
     }
-
-    void drawPixel(int x, int y, const CRGB& c)
-    {
-        setPixel(x, y, c);
-    }
-
-    void drawPixel(int x, int y, uint16_t)
-    {
-        if (x >= 0 && x < _width && y >= 0 && y < _height)
-        {
-            leds[static_cast<size_t>(y) * _width + x] = CRGB(255, 255, 255);
-            ++_pixelsDrawn;
-        }
-    }
-
-    void BresenhamLine(int x0, int y0, int x1, int y1, const CRGB& c, bool = false)
-    {
-        int dx = std::abs(x1 - x0);
-        int dy = -std::abs(y1 - y0);
-        int sx = x0 < x1 ? 1 : -1;
-        int sy = y0 < y1 ? 1 : -1;
-        int err = dx + dy;
-        for (;;)
-        {
-            setPixel(x0, y0, c);
-            if (x0 == x1 && y0 == y1)
-                break;
-            int e2 = 2 * err;
-            if (e2 >= dy) { err += dy; x0 += sx; }
-            if (e2 <= dx) { err += dx; y0 += sy; }
-        }
-    }
-
-    void drawLine(int x0, int y0, int x1, int y1, const CRGB& c)
-    {
-        BresenhamLine(x0, y0, x1, y1, c);
-    }
-
-    void setPixelsF(float pos, float count, const CRGB& c, bool = false)
-    {
-        const int start = static_cast<int>(pos);
-        const int end = static_cast<int>(pos + count);
-        for (int i = start; i <= end; ++i)
-        {
-            if (i >= 0 && i < static_cast<int>(_backing.size()))
-            {
-                leds[i] += c;
-                ++_pixelsDrawn;
-            }
-        }
-    }
-
-    void DrawSafeCircle(int x0, int y0, int r, uint16_t color)
-    {
-        if (r < 0)
-            return;
-        for (int y = y0 - r; y <= y0 + r; ++y)
-            for (int x = x0 - r; x <= x0 + r; ++x)
-                drawPixel(x, y, color);
-    }
-
-    bool IsPalettePaused() const { return false; }
-
-    CRGB ColorFromCurrentPalette(uint8_t index, uint8_t brightness = 255) const
-    {
-        return ColorFromPalette(RainbowColors_p, index, brightness);
-    }
-
-    const CRGBPalette16& GetCurrentPalette() const
-    {
-        return RainbowColors_p;
-    }
-
-    CRGB getPixel(int x, int y) const
-    {
-        if (x < 0 || x >= _width || y < 0 || y >= _height)
-            return CRGB(0, 0, 0);
-        return leds[static_cast<size_t>(y) * _width + x];
-    }
-
-    CRGB getPixel(int idx) const
-    {
-        if (idx < 0 || idx >= static_cast<int>(_backing.size()))
-            return CRGB(0, 0, 0);
-        return leds[idx];
-    }
-
-    void fillRectangle(int x0, int y0, int x1, int y1, const CRGB& c)
-    {
-        for (int y = std::min(y0, y1); y <= std::max(y0, y1); ++y)
-            for (int x = std::min(x0, x1); x <= std::max(x0, x1); ++x)
-                setPixel(x, y, c);
-    }
-
-    void blur2d(CRGB* data, uint16_t w, uint16_t h, uint8_t amount)
-    {
-        ::blur2d(data, static_cast<uint8_t>(std::min<uint16_t>(w, 255)),
-                 static_cast<uint8_t>(std::min<uint16_t>(h, 255)), amount);
-    }
-
-    void drawPixelXYF_Wu(float x, float y, const CRGB& c)
-    {
-        setPixel(static_cast<int>(std::lround(x)), static_cast<int>(std::lround(y)), c);
-    }
-
-    uint8_t GetNoise() const
-    {
-        return inoise8(static_cast<uint16_t>(millis() / 10));
-    }
-
-    uint8_t GetNoise(int x, int y) const
-    {
-        return inoise8(static_cast<uint16_t>(x * 20), static_cast<uint16_t>(y * 20));
-    }
-
-    void MoveOscillators() {}
-
-    CRGB from16Bit(uint16_t color) const
-    {
-        return CRGB(static_cast<uint8_t>((color >> 8) & 0xF8),
-                    static_cast<uint8_t>((color >> 3) & 0xFC),
-                    static_cast<uint8_t>((color << 3) & 0xF8));
-    }
-
-    uint16_t to16bit(const CRGB& c) const
-    {
-        return static_cast<uint16_t>(((c.r & 0xF8) << 8) | ((c.g & 0xFC) << 3) | (c.b >> 3));
-    }
 };
 
-using GFXBase = HostPatternGFX;
-
-struct HostEffectManager
-{
-    bool _vuVisible = false;
-    bool IsVUVisible() const { return _vuVisible; }
-};
-
-struct HostSystem
-{
-    HostEffectManager _effectManager;
-    HostEffectManager& GetEffectManager() { return _effectManager; }
-};
-
-inline HostSystem g_hostSystem;
-inline HostSystem* g_ptrSystem = &g_hostSystem;
-inline HostPatternGFX* g_activeHostGFX = nullptr;
-
-inline int XY(int x, int y)
-{
-    return g_activeHostGFX ? g_activeHostGFX->XY(x, y) : 0;
-}
+inline HostMatrixGFX* g_activeHostGFX = nullptr;
 
 inline CRGB GetBlackBodyHeatColor(float temp, const CRGB& base = CRGB(255, 160, 40))
 {
@@ -328,12 +140,15 @@ protected:
 
 public:
     explicit LEDStripEffect(const char* name) : _name(name ? name : "") {}
+    explicit LEDStripEffect(const String& name) : _name(name) {}
     explicit LEDStripEffect(const JsonObjectConst&) {}
     virtual ~LEDStripEffect() = default;
 
     virtual bool Init(std::vector<std::shared_ptr<GFXBase>>& gfx)
     {
         _GFX = gfx;
+        if (!gfx.empty())
+            _cLEDs = gfx[0]->GetLEDCount();
         return true;
     }
 
@@ -379,25 +194,61 @@ public:
         setPixelsF(pos, count, c, bMerge);
     }
 
+    void setPixelsFOnAllChannels(float pos, float count, const CRGB& c, bool bMerge = false)
+    {
+        setPixelsF(pos, count, c, bMerge);
+    }
+
+    virtual CRGB GetBlackBodyHeatColor(float temp) const
+    {
+        return ::GetBlackBodyHeatColor(temp);
+    }
+
+    CRGB GetBlackBodyHeatColor(float temp, const CRGB& base) const
+    {
+        return ::GetBlackBodyHeatColor(temp, base);
+    }
+
     void setPixelOnAllChannels(int idx, const CRGB& c)
     {
-        if (g() && idx >= 0 && idx < g()->GetLEDCount())
+        if (g() && idx >= 0 && static_cast<size_t>(idx) < g()->GetLEDCount())
             g()->leds[idx] = c;
     }
 
     void fadePixelToBlackOnAllChannelsBy(int idx, uint8_t amount)
     {
-        if (g() && idx >= 0 && idx < g()->GetLEDCount())
+        if (g() && idx >= 0 && static_cast<size_t>(idx) < g()->GetLEDCount())
             g()->leds[idx].fadeToBlackBy(amount);
     }
 
     void setPixel(int idx, const CRGB& c)
     {
-        if (g() && idx >= 0 && idx < g()->GetLEDCount())
+        if (g() && idx >= 0 && static_cast<size_t>(idx) < g()->GetLEDCount())
             g()->leds[idx] = c;
     }
 
-    HostPatternGFX* g() const { return g_activeHostGFX; }
+    static CRGB ColorFraction(const CRGB colorIn, float fraction)
+    {
+        CRGB c = colorIn;
+        c.nscale8(static_cast<uint8_t>(std::clamp(fraction, 0.0f, 1.0f) * 255.0f));
+        return c;
+    }
+
+    GFXBase* g(size_t channel = 0) const
+    {
+        if (channel < _GFX.size())
+            return _GFX[channel].get();
+        return g_ptrSystem->GetEffectManager().g();
+    }
+
+#if HEXAGON
+    std::shared_ptr<HexagonGFX> hg() const
+    {
+        if (!_GFX.empty())
+            return std::static_pointer_cast<HexagonGFX>(_GFX[0]);
+        return nullptr;
+    }
+#endif
 };
 
 template <typename Derived>

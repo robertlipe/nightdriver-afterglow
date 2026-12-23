@@ -46,13 +46,13 @@ struct JsonValueStub
     template <typename T>
     bool set(const T&) { return true; }
 
-    operator float() const { return 0.0f; }
-    operator double() const { return 0.0; }
-    operator int() const { return 0; }
-    operator unsigned int() const { return 0; }
-    operator long() const { return 0; }
-    operator unsigned long() const { return 0; }
-    operator bool() const { return false; }
+    template <typename T>
+    requires std::is_arithmetic_v<T>
+    operator T() const { return T{}; }
+
+    template <typename T>
+    requires std::is_arithmetic_v<T>
+    bool operator==(T rhs) const { return T{} == rhs; }
 
     template <typename EnumT>
     requires std::is_enum_v<EnumT>

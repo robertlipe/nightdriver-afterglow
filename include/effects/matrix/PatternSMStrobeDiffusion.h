@@ -88,8 +88,6 @@ class PatternSMStrobeDiffusion : public EffectWithId<PatternSMStrobeDiffusion>
     //---------------------------------------
     void VirtualSnow()
     {
-        static int ct;
-        ct++;
         const int topLineOffset = TopLineOffset();
 
         // Scroll existing snowflakes down the screen.

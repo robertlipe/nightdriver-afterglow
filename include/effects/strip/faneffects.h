@@ -1492,15 +1492,15 @@ public:
     auto brightness = led_brightness(xRatio, yRatio);
     for (int i = 0; i < 8; i++)
     {
-      CRGB pixelColor = flameColor(255 * brightness[i]);
-      pixelColor.fadeToBlackBy(255 * (3.0 - brightness[i]));
+      CRGB pixelColor = flameColor(static_cast<uint8_t>(std::clamp(255.0f * brightness[i], 0.0f, 255.0f)));
+      pixelColor.fadeToBlackBy(static_cast<uint8_t>(std::clamp(255.0f * (3.0f - brightness[i]), 0.0f, 255.0f)));
       DrawRingPixels(i, 1, pixelColor, 0, 2, true);
     }
 
     // Now draw a center pixel which is dimmed proportional to the distance the center is from actual
 
     CRGB centerColor = CRGB(255, 12, 0);
-    centerColor.fadeToBlackBy(distance(xRatio, yRatio, 0, 0) * 128);
+    centerColor.fadeToBlackBy(static_cast<uint8_t>(std::clamp(distance(xRatio, yRatio, 0, 0) * 128.0f, 0.0f, 255.0f)));
     DrawRingPixels(0, 1.0, centerColor, 0, 3);
 
     debugV("X,Y = %f, %f\n", xRatio, yRatio);

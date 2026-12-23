@@ -50,7 +50,7 @@ class PatternSMTwister : public EffectWithId<PatternSMTwister>
 
         for (int i = 0; i < MATRIX_HEIGHT; i++)
         {
-            uint8_t sinOff = sin8(i * 8 / std::numbers::pi_v<float> + cos8(a / 2 + i) / 4 + a / 3);
+            uint8_t sinOff = sin8(static_cast<uint8_t>(static_cast<int>(i * 8 / std::numbers::pi_v<float>) + cos8(a / 2 + i) / 4 + a / 3));
 
             int x1 = sin8(sinOff + a) * (MATRIX_WIDTH) / 255;
             int x2 = sin8(sinOff + a + 64) * (MATRIX_WIDTH) / 255;

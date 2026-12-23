@@ -107,7 +107,9 @@ std::optional<int> HexagonGFX::hexToIndex(HexCoord hex) const {
 }
 
 float HexagonGFX::hexDistance(HexCoord a, HexCoord b) {
-    return (fabsf(a.q - b.q) + fabsf(a.r - b.r) + fabsf(a.s - b.s)) / 2.0f;
+    return (static_cast<float>(std::abs(a.q - b.q)) +
+            static_cast<float>(std::abs(a.r - b.r)) +
+            static_cast<float>(std::abs(a.s - b.s))) / 2.0f;
 }
 
 // Converts a smooth 2D Cartesian floating-point coordinate (like a physics particle)

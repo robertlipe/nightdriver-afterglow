@@ -22,15 +22,17 @@
 //
 // Description:
 //
-//    Host-native ASan/UBSan smoke driver for 20 real header-only hex effects.
+//    Host-native ASan/UBSan smoke driver for real header-only hex effects,
+//    backed by the REAL HexagonGFX (include/gfxhex.h + src/gfxhex.cpp) and
+//    REAL GFXBase (include/gfxbase.h + src/gfxbase.cpp).
 //
 //---------------------------------------------------------------------------
 
 #define HEXAGON 1
 
-#include "shims/globals.h"
-#include "shims/ledstripeffect.h"
-#include "shims/gfxhex.h"
+#include "globals.h"
+#include "ledstripeffect.h"
+#include "gfxhex.h"
 
 #include "effects/hex/PatternHex3D.h"
 #include "effects/hex/PatternHexAnt.h"
@@ -38,17 +40,22 @@
 #include "effects/hex/PatternHexBoids.h"
 #include "effects/hex/PatternHexClock.h"
 #include "effects/hex/PatternHexFireworks.h"
+#include "effects/hex/PatternHexFlowField.h"
 #include "effects/hex/PatternHexGeometry.h"
 #include "effects/hex/PatternHexKaleidoscope.h"
 #include "effects/hex/PatternHexLife.h"
 #include "effects/hex/PatternHexLiquid.h"
 #include "effects/hex/PatternHexMath.h"
 #include "effects/hex/PatternHexMaze.h"
+#include "effects/hex/PatternHexPlasma.h"
 #include "effects/hex/PatternHexPulse.h"
 #include "effects/hex/PatternHexRadar.h"
 #include "effects/hex/PatternHexRipple.h"
+#include "effects/hex/PatternHexSnake.h"
 #include "effects/hex/PatternHexSnowflake.h"
 #include "effects/hex/PatternHexSpiderweb.h"
+#include "effects/hex/PatternHexSpiral.h"
+#include "effects/hex/PatternHexTerrain.h"
 #include "effects/hex/PatternHexTesla.h"
 #include "effects/hex/PatternHexVoronoi.h"
 
@@ -60,13 +67,50 @@
 namespace
 {
 
+void TestRealHexGeometry()
+{
+    auto hex = std::make_shared<HexagonGFX>(TOTAL_LEDS_IN_HEX);
+    // Center maps to a valid index and round-trips through INDEX_TO_HEX_COORD.
+    auto centerIdx = hex->hexToIndex(HexCoord(0, 0));
+    if (!centerIdx.has_value())
+    {
+        std::fprintf(stderr, "FAIL: hexToIndex(0,0) returned nullopt\n");
+        std::exit(1);
+    }
+    HexCoord back = hex->indexToHexCoord(*centerIdx);
+    if (back.q != 0 || back.r != 0 || back.s != 0)
+    {
+        std::fprintf(stderr, "FAIL: indexToHexCoord round-trip failed for (0,0)\n");
+        std::exit(1);
+    }
+    // Every LED index 0..TOTAL_LEDS_IN_HEX-1 must round-trip cleanly.
+    for (int i = 0; i < TOTAL_LEDS_IN_HEX; ++i)
+    {
+        HexCoord c = hex->indexToHexCoord(i);
+        auto idx = hex->hexToIndex(c);
+        if (!idx.has_value() || *idx != i)
+        {
+            std::fprintf(stderr, "FAIL: serpentine round-trip failed at idx %d -> (%d,%d,%d)\n",
+                         i, c.q, c.r, c.s);
+            std::exit(1);
+        }
+    }
+    // Out-of-bounds hex must return nullopt.
+    if (hex->hexToIndex(HexCoord(HEX_RINGS, 0)).has_value())
+    {
+        std::fprintf(stderr, "FAIL: out-of-bounds hexToIndex returned a value\n");
+        std::exit(1);
+    }
+    std::printf("  %-24s OK (%d serpentine indices round-tripped)\n",
+                "HexagonGFX geometry", TOTAL_LEDS_IN_HEX);
+}
+
 template <typename EffectT>
 void RunHexSmoke(const char* name, int frames = 60)
 {
-    auto hex = std::make_shared<GFXHex>(HEX_RINGS);
+    auto hex = std::make_shared<HexagonGFX>(TOTAL_LEDS_IN_HEX);
     std::vector<std::shared_ptr<GFXBase>> gfxVec{ hex };
-    g_activeHexPtr = hex;
-    g_activeHostGFX = hex.get();
+    g_ptrSystem->GetEffectManager()._activeGfx = hex.get();
 
     auto effect = std::make_unique<EffectT>();
     effect->Init(gfxVec);
@@ -78,40 +122,46 @@ void RunHexSmoke(const char* name, int frames = 60)
     }
     effect.reset();
 
-    if (hex->_oobCount != 0)
-    {
-        std::fprintf(stderr, "FAIL: %s had %d OOB access(es)\n", name, hex->_oobCount);
-        std::exit(1);
-    }
-    std::printf("  %-24s OK (%d px, %d frames, %d writes)\n",
-                name, hex->GetLEDCount(), frames, hex->_pixelsDrawn);
+    size_t lit = 0;
+    for (size_t i = 0; i < TOTAL_LEDS_IN_HEX; ++i)
+        if (hex->leds[i])
+            ++lit;
+
+    std::printf("  %-24s OK (%d px, %d frames, %zu lit)\n",
+                name, TOTAL_LEDS_IN_HEX, frames, lit);
 }
 
 } // namespace
 
 int main()
 {
-    std::printf("Running 19 real PatternHex*.h effects under ASan/UBSan (%d px)...\n",
-                3 * HEX_RINGS * (HEX_RINGS - 1) + 1);
+    std::printf("Running REAL HexagonGFX geometry + 24 PatternHex*.h effects under ASan/UBSan (%d px)...\n",
+                TOTAL_LEDS_IN_HEX);
+    TestRealHexGeometry();
     RunHexSmoke<PatternHex3D>("PatternHex3D");
     RunHexSmoke<PatternHexAnt>("PatternHexAnt");
     RunHexSmoke<PatternHexBlackHole>("PatternHexBlackHole");
     RunHexSmoke<PatternHexBoids>("PatternHexBoids");
     RunHexSmoke<PatternHexClock>("PatternHexClock");
     RunHexSmoke<PatternHexFireworks>("PatternHexFireworks");
+    RunHexSmoke<PatternHexFlowField>("PatternHexFlowField");
     RunHexSmoke<PatternHexGeometry>("PatternHexGeometry");
     RunHexSmoke<PatternHexKaleidoscope>("PatternHexKaleidoscope");
     RunHexSmoke<PatternHexLife>("PatternHexLife");
     RunHexSmoke<PatternHexLiquid>("PatternHexLiquid");
     RunHexSmoke<PatternHexMath>("PatternHexMath");
     RunHexSmoke<PatternHexMaze>("PatternHexMaze");
+    RunHexSmoke<PatternHexPlasma>("PatternHexPlasma");
     RunHexSmoke<PatternHexPulse>("PatternHexPulse");
     RunHexSmoke<PatternHexRadar>("PatternHexRadar");
     RunHexSmoke<PatternHexRipple>("PatternHexRipple");
+    RunHexSmoke<PatternHexSnake>("PatternHexSnake");
     RunHexSmoke<PatternHexSnowflake>("PatternHexSnowflake");
     RunHexSmoke<PatternHexSpiderweb>("PatternHexSpiderweb");
+    RunHexSmoke<PatternHexSpiral>("PatternHexSpiral");
+    RunHexSmoke<PatternHexTerrain>("PatternHexTerrain");
     RunHexSmoke<PatternHexTesla>("PatternHexTesla");
     RunHexSmoke<PatternHexVoronoi>("PatternHexVoronoi");
-    std::printf("OK: all 19 real hex smoke checks passed\n");
+    std::printf("OK: REAL HexagonGFX + all 24 hex smoke checks passed\n");
     return 0;
 }

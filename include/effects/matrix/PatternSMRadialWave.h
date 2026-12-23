@@ -12,7 +12,7 @@ class PatternSMRadialWave : public EffectWithId<PatternSMRadialWave>
     PatternSMRadialWave() : EffectWithId<PatternSMRadialWave>("RadialWave") {}
     PatternSMRadialWave(const JsonObjectConst &jsonObject) : EffectWithId<PatternSMRadialWave>(jsonObject) {}
 
-    virtual size_t DesiredFramesPerSecond() const           // Desired framerate of the LED drawing
+    size_t DesiredFramesPerSecond() const override          // Desired framerate of the LED drawing
     {
         return 45;
     }

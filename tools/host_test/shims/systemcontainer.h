@@ -24,4 +24,25 @@
 
 #pragma once
 
-#include "ledstripeffect.h"
+#include "effectmanager.h"
+#include "FastLED.h"
+
+struct HostDeviceConfig
+{
+    bool ApplyGlobalColors() const { return false; }
+    CRGB GlobalColor() const { return CRGB(255, 160, 40); }
+    bool Use24HourClock() const { return true; }
+    bool ShowSeconds() const { return false; }
+    int GetColorTemp() const { return 6500; }
+};
+
+struct HostSystem
+{
+    HostEffectManager _effectManager;
+    HostDeviceConfig _deviceConfig;
+    HostEffectManager& GetEffectManager() { return _effectManager; }
+    HostDeviceConfig& GetDeviceConfig() { return _deviceConfig; }
+};
+
+inline HostSystem g_hostSystem;
+inline HostSystem* g_ptrSystem = &g_hostSystem;

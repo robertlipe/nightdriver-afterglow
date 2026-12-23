@@ -25,7 +25,7 @@ public:
   PatternSMSmoke(const JsonObjectConst &jsonObject)
     : EffectWithId<PatternSMSmoke>(jsonObject) {}
 
-  virtual size_t DesiredFramesPerSecond() const           // Desired framerate of the LED drawing
+  size_t DesiredFramesPerSecond() const override          // Desired framerate of the LED drawing
   {
       return 24;
   }
@@ -62,7 +62,7 @@ public:
     }
 
     // deltaHue2--;
-    if (random8(WIDTH) != 0U) // (orig) // the counter spiral does not always move synchronously with the main one.
+    if (random(WIDTH) != 0) // (orig) // the counter spiral does not always move synchronously with the main one.
       deltaHue2--;
 
     // Two diagonal (note Y is used for height AND X offset)
