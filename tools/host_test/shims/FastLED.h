@@ -45,9 +45,9 @@ using fract16 = uint16_t;
 
 struct CRGB
 {
-    union { uint8_t r = 0; uint8_t red; };
-    union { uint8_t g = 0; uint8_t green; };
-    union { uint8_t b = 0; uint8_t blue; };
+    union { uint8_t r; uint8_t red; };
+    union { uint8_t g; uint8_t green; };
+    union { uint8_t b; uint8_t blue; };
 
     using HTMLColorCode = uint32_t;
 
