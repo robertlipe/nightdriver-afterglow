@@ -74,12 +74,12 @@ class PatternSMLightning : public EffectWithId<PatternSMLightning>
                 int y = matrixHeight;
                 float x0 = aux0 - RANDOM(i, y); // substract the first offset so that all
                                                   // lines come from the same place (aux0)
-                y = map8(255 - call, 0, matrixHeight);
+                y = static_cast<int>(::map(static_cast<long>(255 - call), 0L, 255L, 0L, static_cast<long>(matrixHeight - 1)));
                 auto x = x0 + RANDOM(i, y);
                 g()->drawPixelXYF_Wu(x * matrixWidth / 255.0f, y, CRGB::Gray);
             }
         }
 
-        nscale8(g()->leds, matrixWidth * matrixHeight, 250);
+        g()->DimAll(250);
     }
 };

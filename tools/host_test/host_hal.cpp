@@ -51,3 +51,5 @@ void WS281xGFX::InitializeHardware(std::vector<std::shared_ptr<GFXBase>>&) {}
 void WS281xGFX::PostProcessFrame(uint16_t, uint16_t) {}
 
 void Logger::Logf(LogLevel, const char*, const char*, ...) {}
+
+extern const TProgmemRGBPalette16 HeatColors2_p{};

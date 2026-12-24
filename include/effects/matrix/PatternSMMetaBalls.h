@@ -21,8 +21,9 @@ class PatternSMMetaBalls : public EffectWithId<PatternSMMetaBalls>
         a *= a;
         b *= b;
         //    uint8_t dist = 220 / (sqrt16(a + b) + 1);
-        // Avoid a div/0 crash.
-        uint8_t dist = 220 / (sqrt16(a + b + 1));
+        // Avoid a div/0 crash and uint16_t truncation in sqrt16 on >255px matrices.
+        const float root = std::sqrt(static_cast<float>(a + b + 1));
+        uint8_t dist = static_cast<uint8_t>(220.0f / std::max(1.0f, root));
         return dist;
     }
 

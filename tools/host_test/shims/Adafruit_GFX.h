@@ -98,6 +98,13 @@ public:
     virtual void drawFastVLine(int16_t x, int16_t y, int16_t h, uint16_t color) { writeFastVLine(x, y, h, color); }
     virtual void drawFastHLine(int16_t x, int16_t y, int16_t w, uint16_t color) { writeFastHLine(x, y, w, color); }
     virtual void fillRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t color) { writeFillRect(x, y, w, h, color); }
+    virtual void drawRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t color)
+    {
+        writeFastHLine(x, y, w, color);
+        writeFastHLine(x, static_cast<int16_t>(y + h - 1), w, color);
+        writeFastVLine(x, y, h, color);
+        writeFastVLine(static_cast<int16_t>(x + w - 1), y, h, color);
+    }
     virtual void drawLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint16_t color) { writeLine(x0, y0, x1, y1, color); }
     virtual void drawCircle(int16_t x0, int16_t y0, int16_t r, uint16_t color)
     {

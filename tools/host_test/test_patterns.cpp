@@ -43,6 +43,7 @@
 #include "effects/matrix/PatternClock.h"
 #include "effects/matrix/PatternCube.h"
 #include "effects/matrix/PatternCyclicCA.h"
+#include "effects/matrix/PatternFlipClock.h"
 #include "effects/matrix/PatternMandala.h"
 #include "effects/matrix/PatternMaze.h"
 #include "effects/matrix/PatternNoiseSmearing.h"
@@ -54,14 +55,20 @@
 #include "effects/matrix/PatternSMBoidExplosion.h"
 #include "effects/matrix/PatternSMBubbles.h"
 #include "effects/matrix/PatternSMColorPopcorn.h"
+#include "effects/matrix/PatternSMFire2012.h"
 #include "effects/matrix/PatternSMFire2021.h"
 #include "effects/matrix/PatternSMFlocking.h"
 #include "effects/matrix/PatternSMFlowFields.h"
 #include "effects/matrix/PatternSMFlying.h"
 #include "effects/matrix/PatternSMGamma.h"
+#include "effects/matrix/PatternSMGoogleNexus.h"
 #include "effects/matrix/PatternSMGravityBalls.h"
+#include "effects/matrix/PatternSMHolidayLights.h"
 #include "effects/matrix/PatternSMHypnosis.h"
+#include "effects/matrix/PatternSMLightning.h"
+#include "effects/matrix/PatternSMMetaBalls.h"
 #include "effects/matrix/PatternSMPicasso3in1.h"
+#include "effects/matrix/PatternSMRadialFire.h"
 #include "effects/matrix/PatternSMRadialWave.h"
 #include "effects/matrix/PatternSMRainbowTunnel.h"
 #include "effects/matrix/PatternSMSmoke.h"
@@ -122,12 +129,79 @@ void RunEffectSmoke(const char* name, int frames = 60)
                 name, frames, gfxPtr->_pixelsDrawn);
 }
 
+void TestRealGFXBaseBugs()
+{
+    auto gfx = std::make_shared<HostMatrixGFX>(MATRIX_WIDTH, MATRIX_HEIGHT);
+    g_activeHostGFX = gfx.get();
+    g_ptrSystem->GetEffectManager()._activeGfx = gfx.get();
+
+    // Caleidoscope6 must mirror upper triangle cleanly with no OOB writes on any panel size.
+    const int half = std::min(MATRIX_WIDTH / 2, MATRIX_HEIGHT / 2);
+    if (half >= 4)
+    {
+        gfx->Clear();
+        gfx->leds[XY(2, 0)] = CRGB(11, 22, 33);
+        gfx->Caleidoscope6();
+        const CRGB mirrored = gfx->leds[XY(half - 1 - 2, half - 1 - 0)];
+        if (mirrored.r != 11 || mirrored.g != 22 || mirrored.b != 33)
+        {
+            std::fprintf(stderr, "FAIL: Caleidoscope6 mirror mismatch on %dx%d\n", MATRIX_WIDTH, MATRIX_HEIGHT);
+            std::exit(1);
+        }
+    }
+
+    // MoveInwardX must not read past width - 1.
+    gfx->Clear();
+    gfx->MoveInwardX(0, MATRIX_HEIGHT - 1);
+
+    // MoveX(3) must rotate row 0 left by 3 without overwriting wrapped tail.
+    if (MATRIX_WIDTH >= 6)
+    {
+        gfx->Clear();
+        for (int x = 0; x < MATRIX_WIDTH; ++x)
+            gfx->leds[XY(x, 0)] = CRGB(static_cast<uint8_t>(x & 0xFF), 1, 2);
+        gfx->MoveX(3);
+        for (int x = 0; x < MATRIX_WIDTH; ++x)
+        {
+            const uint8_t expected = static_cast<uint8_t>((x + 3) % MATRIX_WIDTH);
+            if (gfx->leds[XY(x, 0)].r != expected)
+            {
+                std::fprintf(stderr, "FAIL: MoveX(3) at x=%d got %u expected %u on %dx%d\n",
+                             x, gfx->leds[XY(x, 0)].r, expected, MATRIX_WIDTH, MATRIX_HEIGHT);
+                std::exit(1);
+            }
+        }
+    }
+
+    // MoveY(3) must rotate column 0 up by 3 (not repeat row 0 three times).
+    if (MATRIX_HEIGHT >= 6)
+    {
+        gfx->Clear();
+        for (int y = 0; y < MATRIX_HEIGHT; ++y)
+            gfx->leds[XY(0, y)] = CRGB(static_cast<uint8_t>(y & 0xFF), 3, 4);
+        gfx->MoveY(3);
+        for (int y = 0; y < MATRIX_HEIGHT; ++y)
+        {
+            const uint8_t expected = static_cast<uint8_t>((y + 3) % MATRIX_HEIGHT);
+            if (gfx->leds[XY(0, y)].r != expected)
+            {
+                std::fprintf(stderr, "FAIL: MoveY(3) at y=%d got %u expected %u on %dx%d\n",
+                             y, gfx->leds[XY(0, y)].r, expected, MATRIX_WIDTH, MATRIX_HEIGHT);
+                std::exit(1);
+            }
+        }
+    }
+
+    std::printf("  %-26s OK (Caleidoscope6, MoveInwardX, MoveX, MoveY)\n", "GFXBase regressions");
+}
+
 } // namespace
 
 int main()
 {
-    std::printf("Running 47 real matrix effects under ASan/UBSan (%dx%d)...\n",
+    std::printf("Running 54 real matrix effects under ASan/UBSan (%dx%d)...\n",
                 MATRIX_WIDTH, MATRIX_HEIGHT);
+    TestRealGFXBaseBugs();
     RunEffectSmoke<PatternAlienText>("PatternAlienText");
     RunEffectSmoke<PatternBounce>("PatternBounce");
     RunEffectSmoke<PatternCGBreakout>("PatternCGBreakout");
@@ -140,6 +214,7 @@ int main()
     RunEffectSmoke<PatternClock>("PatternClock");
     RunEffectSmoke<PatternCube>("PatternCube");
     RunEffectSmoke<PatternCyclicCA>("PatternCyclicCA");
+    RunEffectSmoke<PatternFlipClock>("PatternFlipClock");
     RunEffectSmoke<PatternMandala>("PatternMandala");
     RunEffectSmoke<PatternMaze>("PatternMaze");
     RunEffectSmoke<PatternRainbowFlag>("PatternRainbowFlag");
@@ -152,14 +227,20 @@ int main()
     RunEffectSmoke<PatternSMBoidExplosion>("PatternSMBoidExplosion");
     RunEffectSmoke<PatternSMBubbles>("PatternSMBubbles");
     RunEffectSmoke<PatternSMColorPopcorn>("PatternSMColorPopcorn");
+    RunEffectSmoke<PatternSMFire2012>("PatternSMFire2012");
     RunEffectSmoke<PatternSMFire2021>("PatternSMFire2021");
     RunEffectSmoke<PatternSMFlocking>("PatternSMFlocking");
     RunEffectSmoke<PatternSMFlowFields>("PatternSMFlowFields");
     RunEffectSmoke<PatternSMFlying>("PatternSMFlying");
     RunEffectSmoke<PatternSMGamma>("PatternSMGamma");
+    RunEffectSmoke<PatternSMGoogleNexus>("PatternSMGoogleNexus");
     RunEffectSmoke<PatternSMGravityBalls>("PatternSMGravityBalls");
+    RunEffectSmoke<PatternSMHolidayLights>("PatternSMHolidayLights");
     RunEffectSmoke<PatternSMHypnosis>("PatternSMHypnosis");
+    RunEffectSmoke<PatternSMLightning>("PatternSMLightning");
+    RunEffectSmoke<PatternSMMetaBalls>("PatternSMMetaBalls");
     RunEffectSmoke<PatternSMPicasso3in1>("PatternSMPicasso3in1");
+    RunEffectSmoke<PatternSMRadialFire>("PatternSMRadialFire");
     RunEffectSmoke<PatternSMRadialWave>("PatternSMRadialWave");
     RunEffectSmoke<PatternSMRainbowTunnel>("PatternSMRainbowTunnel");
     RunEffectSmoke<PatternSMSmoke>("PatternSMSmoke");
@@ -177,6 +258,6 @@ int main()
     RunEffectSmoke<PatternSerendipity>("PatternSerendipity");
     RunEffectSmoke<PatternSpin>("PatternSpin");
     RunEffectSmoke<PatternSpiro>("PatternSpiro");
-    std::printf("OK: all 47 real matrix smoke checks passed\n");
+    std::printf("OK: all 54 real matrix smoke checks passed\n");
     return 0;
 }

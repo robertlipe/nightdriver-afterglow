@@ -38,20 +38,20 @@ class PatternSMGoogleNexus : public EffectWithId<PatternSMGoogleNexus>
         switch (dots[idx].direct)
         {
         case 0:                                      // вверх
-            dots[idx].posX = random8(0, MATRIX_WIDTH); // Scatter drops across the width
+            dots[idx].posX = random(0, MATRIX_WIDTH); // Scatter drops across the width
             dots[idx].posY = 0;                        // and height
             break;
         case 1:                                      //  вниз
-            dots[idx].posX = random8(0, MATRIX_WIDTH); // Scatter drops across the width
+            dots[idx].posX = random(0, MATRIX_WIDTH); // Scatter drops across the width
             dots[idx].posY = MATRIX_HEIGHT - 1;        // and height
             break;
         case 2:                                       // вправо
             dots[idx].posX = 0;                         // Scatter drops across the width
-            dots[idx].posY = random8(0, MATRIX_HEIGHT); // and height
+            dots[idx].posY = random(0, MATRIX_HEIGHT); // and height
             break;
         case 3:                                       // влево
             dots[idx].posX = MATRIX_WIDTH - 1;          // Scatter drops across the width
-            dots[idx].posY = random8(0, MATRIX_HEIGHT); // and height
+            dots[idx].posY = random(0, MATRIX_HEIGHT); // and height
             break;
         default:
             break;
