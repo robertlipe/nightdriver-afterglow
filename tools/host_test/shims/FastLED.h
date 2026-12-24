@@ -34,8 +34,10 @@
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cmath>
 #include <cstdint>
+#include <random>
 
 using accum88 = uint16_t;
 using fract8 = uint8_t;
@@ -58,8 +60,16 @@ struct CRGB
 
     constexpr bool operator==(const CRGB& o) const { return r == o.r && g == o.g && b == o.b; }
     constexpr explicit operator bool() const { return r || g || b; }
-    constexpr uint8_t operator[](size_t i) const { return i == 0 ? r : (i == 1 ? g : b); }
-    constexpr uint8_t& operator[](size_t i) { return i == 0 ? r : (i == 1 ? g : b); }
+    constexpr uint8_t operator[](size_t i) const
+    {
+        assert(i < 3);
+        return i == 0 ? r : (i == 1 ? g : b);
+    }
+    constexpr uint8_t& operator[](size_t i)
+    {
+        assert(i < 3);
+        return i == 0 ? r : (i == 1 ? g : b);
+    }
 
     constexpr CRGB& nscale8(uint8_t scale)
     {
@@ -113,7 +123,7 @@ struct CRGB
 
     constexpr CRGB& operator%=(uint8_t scale)
     {
-        return nscale8(scale);
+        return nscale8_video(scale);
     }
 
     constexpr uint8_t getLuma() const
@@ -167,6 +177,10 @@ struct CHSV
 
     constexpr operator CRGB() const
     {
+        if (v == 0)
+            return CRGB(0, 0, 0);
+        if (s == 0)
+            return CRGB(v, v, v);
         return CRGB(h, static_cast<uint8_t>((static_cast<uint16_t>(s) * v) >> 8), v);
     }
 };
@@ -202,8 +216,16 @@ struct CRGBPalette16
         for (size_t i = 0; i < 16; ++i)
             entries[i] = (i < 4) ? a : (i < 8 ? b : (i < 12 ? c : d));
     }
-    CRGB& operator[](size_t i) { return entries[i % 16]; }
-    const CRGB& operator[](size_t i) const { return entries[i % 16]; }
+    CRGB& operator[](size_t i)
+    {
+        assert(i < 16);
+        return entries[i];
+    }
+    const CRGB& operator[](size_t i) const
+    {
+        assert(i < 16);
+        return entries[i];
+    }
     bool operator==(const CRGBPalette16& o) const = default;
 };
 
@@ -319,19 +341,25 @@ inline void fill_palette(CRGB* leds, uint16_t numToFill, uint8_t startIndex, uin
 
 inline uint32_t random_range(uint32_t min, uint32_t max)
 {
-    return (max <= min) ? min : static_cast<uint32_t>(random(static_cast<long>(min), static_cast<long>(max)));
+    if (max <= min)
+        return min;
+    std::uniform_int_distribution<uint32_t> dist(min, max);
+    return dist(HostRng());
 }
 
 inline int random_range(int min, int max)
 {
-    return (max <= min) ? min : static_cast<int>(random(min, max));
+    if (max <= min)
+        return min;
+    std::uniform_int_distribution<int> dist(min, max);
+    return dist(HostRng());
 }
 
 inline float random_range(float min, float max)
 {
     if (max <= min)
         return min;
-    return map(static_cast<float>(random(0, 10000)), 0.0f, 10000.0f, min, max);
+    return fmap(static_cast<float>(random(0, 10000)), 0.0f, 10000.0f, min, max);
 }
 
 inline uint16_t inoise16(uint32_t x, uint32_t y = 0, uint32_t z = 0)

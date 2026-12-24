@@ -28,42 +28,19 @@
 //
 //---------------------------------------------------------------------------
 
-#include <cmath>
-#include <cstdint>
-#include <cstdio>
-#include <random>
-#include <vector>
-
-// Minimal Arduino math primitives used directly by Boid.h.
-namespace
-{
-std::mt19937 g_rng(0xC0FFEEu);
-}
-
-inline long random(long minVal, long maxVal)
-{
-    if (maxVal <= minVal)
-        return minVal;
-    std::uniform_int_distribution<long> dist(minVal, maxVal - 1);
-    return dist(g_rng);
-}
-
-inline float map(float x, float inMin, float inMax, float outMin, float outMax)
-{
-    return (x - inMin) * (outMax - outMin) / (inMax - inMin) + outMin;
-}
-
-inline float radians(float deg)
-{
-    return deg * 0.017453292519943295f;
-}
-
 #ifndef MATRIX_WIDTH
 #define MATRIX_WIDTH 64
 #endif
 #ifndef MATRIX_HEIGHT
 #define MATRIX_HEIGHT 64
 #endif
+
+#include "globals.h"
+
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <vector>
 
 // Note: Boid.h/Geometry.h are real project headers included directly below.
 #include "effects/matrix/Boid.h"
@@ -83,15 +60,15 @@ void Expect(bool cond, const char* name)
     }
 }
 
-void TestBoidSimulation(int width, int height, const char* label)
+void TestBoidSimulation(const char* label)
 {
     constexpr uint8_t kBoidCount = 16;
     std::vector<Boid> boids;
     boids.reserve(kBoidCount);
     for (uint8_t i = 0; i < kBoidCount; ++i)
-        boids.emplace_back(static_cast<float>(i % width), static_cast<float>(i % height));
+        boids.emplace_back(static_cast<float>(i % MATRIX_WIDTH), static_cast<float>(i % MATRIX_HEIGHT));
 
-    const PVector obstacle(width * 0.5f, height * 0.5f);
+    const PVector obstacle(MATRIX_WIDTH * 0.5f, MATRIX_HEIGHT * 0.5f);
     for (int frame = 0; frame < 60; ++frame)
     {
         for (auto& b : boids)
@@ -101,6 +78,8 @@ void TestBoidSimulation(int width, int height, const char* label)
             b.wrapAroundBorders();
             Expect(std::isfinite(b.location.x) && std::isfinite(b.location.y), label);
             Expect(std::isfinite(b.velocity.x) && std::isfinite(b.velocity.y), label);
+            Expect(b.location.x >= 0.0f && b.location.x < static_cast<float>(MATRIX_WIDTH), label);
+            Expect(b.location.y >= 0.0f && b.location.y < static_cast<float>(MATRIX_HEIGHT), label);
         }
     }
 }
@@ -127,10 +106,9 @@ void TestGeometryStructs()
 
 int main()
 {
-    TestBoidSimulation(16, 16, "Boid 16x16");
-    TestBoidSimulation(64, 64, "Boid 64x64");
-    TestBoidSimulation(37, 23, "Boid 37x23");
-    TestBoidSimulation(480, 320, "Boid 480x320");
+    char label[64];
+    std::snprintf(label, sizeof(label), "Boid %dx%d", MATRIX_WIDTH, MATRIX_HEIGHT);
+    TestBoidSimulation(label);
     TestGeometryStructs();
 
     if (g_failures != 0)

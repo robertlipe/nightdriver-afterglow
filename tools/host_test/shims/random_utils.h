@@ -24,9 +24,15 @@
 
 #pragma once
 
+#include "globals.h"
 #include "FastLED.h"
+
+#include <random>
 
 inline long random_range(long minVal, long maxVal)
 {
-    return random(minVal, maxVal);
+    if (maxVal <= minVal)
+        return minVal;
+    std::uniform_int_distribution<long> dist(minVal, maxVal);
+    return dist(HostRng());
 }

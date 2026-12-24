@@ -24,6 +24,7 @@
 
 #pragma once
 
+#include "globals.h"
 #include "effectmanager.h"
 #include "FastLED.h"
 

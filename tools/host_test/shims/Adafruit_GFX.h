@@ -101,13 +101,47 @@ public:
     virtual void drawLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint16_t color) { writeLine(x0, y0, x1, y1, color); }
     virtual void drawCircle(int16_t x0, int16_t y0, int16_t r, uint16_t color)
     {
-        for (int16_t y = y0 - r; y <= y0 + r; ++y)
-            for (int16_t x = x0 - r; x <= x0 + r; ++x)
-                drawPixel(x, y, color);
+        if (r < 0)
+            return;
+        int16_t f = 1 - r;
+        int16_t ddF_x = 1;
+        int16_t ddF_y = static_cast<int16_t>(-2 * r);
+        int16_t x = 0;
+        int16_t y = r;
+        drawPixel(x0, static_cast<int16_t>(y0 + r), color);
+        drawPixel(x0, static_cast<int16_t>(y0 - r), color);
+        drawPixel(static_cast<int16_t>(x0 + r), y0, color);
+        drawPixel(static_cast<int16_t>(x0 - r), y0, color);
+        while (x < y)
+        {
+            if (f >= 0)
+            {
+                --y;
+                ddF_y = static_cast<int16_t>(ddF_y + 2);
+                f = static_cast<int16_t>(f + ddF_y);
+            }
+            ++x;
+            ddF_x = static_cast<int16_t>(ddF_x + 2);
+            f = static_cast<int16_t>(f + ddF_x);
+            drawPixel(static_cast<int16_t>(x0 + x), static_cast<int16_t>(y0 + y), color);
+            drawPixel(static_cast<int16_t>(x0 - x), static_cast<int16_t>(y0 + y), color);
+            drawPixel(static_cast<int16_t>(x0 + x), static_cast<int16_t>(y0 - y), color);
+            drawPixel(static_cast<int16_t>(x0 - x), static_cast<int16_t>(y0 - y), color);
+            drawPixel(static_cast<int16_t>(x0 + y), static_cast<int16_t>(y0 + x), color);
+            drawPixel(static_cast<int16_t>(x0 - y), static_cast<int16_t>(y0 + x), color);
+            drawPixel(static_cast<int16_t>(x0 + y), static_cast<int16_t>(y0 - x), color);
+            drawPixel(static_cast<int16_t>(x0 - y), static_cast<int16_t>(y0 - x), color);
+        }
     }
     virtual void fillCircle(int16_t x0, int16_t y0, int16_t r, uint16_t color)
     {
-        drawCircle(x0, y0, r, color);
+        if (r < 0)
+            return;
+        const int r2 = static_cast<int>(r) * r;
+        for (int16_t dy = static_cast<int16_t>(-r); dy <= r; ++dy)
+            for (int16_t dx = static_cast<int16_t>(-r); dx <= r; ++dx)
+                if (dx * dx + dy * dy <= r2)
+                    drawPixel(static_cast<int16_t>(x0 + dx), static_cast<int16_t>(y0 + dy), color);
     }
 
     int16_t width() const { return _width; }

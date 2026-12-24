@@ -107,7 +107,7 @@ public:
     {
         if (x >= static_cast<uint16_t>(_width) || y >= static_cast<uint16_t>(_height))
             return static_cast<uint16_t>(_ledcount);
-        return static_cast<uint16_t>(y * _width + x);
+        return GFXBase::xy(x, y);
     }
 
     void drawPixel(int16_t x, int16_t y, uint16_t color) override
@@ -117,7 +117,7 @@ public:
             ++_oobCount;
             return;
         }
-        leds[static_cast<size_t>(y) * _width + x] = from16Bit(color);
+        leds[xy(static_cast<uint16_t>(x), static_cast<uint16_t>(y))] = from16Bit(color);
         ++_pixelsDrawn;
     }
 };

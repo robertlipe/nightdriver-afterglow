@@ -24,4 +24,5 @@
 
 #pragma once
 
+#include "globals.h"
 #include "../../../include/gfxbase.h"

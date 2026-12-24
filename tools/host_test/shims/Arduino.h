@@ -64,16 +64,21 @@ inline long random(long minVal, long maxVal)
 
 inline long random(long maxVal) { return random(0, maxVal); }
 
-inline float map(float x, float inMin, float inMax, float outMin, float outMax)
+inline long map(long x, long inMin, long inMax, long outMin, long outMax)
 {
-    if (inMax == inMin)
-        return outMin;
-    return (x - inMin) * (outMax - outMin) / (inMax - inMin) + outMin;
+    const long run = inMax - inMin;
+    if (run == 0)
+        return -1;
+    const long rise = outMax - outMin;
+    const long delta = x - inMin;
+    return (delta * rise) / run + outMin;
 }
 
 inline float fmap(float x, float inMin, float inMax, float outMin, float outMax)
 {
-    return map(x, inMin, inMax, outMin, outMax);
+    if (inMax == inMin)
+        return outMin;
+    return (x - inMin) * (outMax - outMin) / (inMax - inMin) + outMin;
 }
 
 template <typename T>

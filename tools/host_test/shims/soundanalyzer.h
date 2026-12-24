@@ -25,11 +25,12 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 
 struct HostAnalyzer
 {
-    static constexpr size_t kNumBands = 16;
+    static constexpr std::size_t kNumBands = 16;
     float _vuRatio = 1.5f;
     float _peakVU = 1.0f;
     float _minVU = 0.0f;
@@ -39,7 +40,7 @@ struct HostAnalyzer
     float VURatioFade() const { return _vuRatio; }
     float PeakVU() const { return _peakVU; }
     float MinVU() const { return _minVU; }
-    float getPeak(size_t band) const { return band < kNumBands ? _peaks[band] : 0.0f; }
+    float getPeak(std::size_t band) const { return band < kNumBands ? _peaks[band] : 0.0f; }
 };
 
 inline HostAnalyzer g_Analyzer;
