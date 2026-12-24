@@ -2,9 +2,13 @@ ifneq ($(filter default undefined,$(origin CXX)),)
 CXX := /usr/bin/clang++
 endif
 
-CXXFLAGS ?= -std=gnu++26 -O1 -g -Wall -Wextra -Werror -Wno-unused-parameter -Wno-sign-compare -Wno-unused-private-field -Wno-unused-variable -Wno-macro-redefined -Wno-overloaded-virtual \
+CXXFLAGS ?= -std=gnu++26 -O1 -g -Wall -Wextra -Werror -Wno-unused-parameter -Wno-sign-compare -Wno-unused-variable -Wno-overloaded-virtual -Wno-comment \
             -fsanitize=address,undefined -fno-omit-frame-pointer \
             -Ishims -I../../include/
+
+ifneq ($(findstring clang,$(CXX)),)
+CXXFLAGS += -Wno-unused-private-field -Wno-macro-redefined
+endif
 
 REAL_GFXBASE := ../../src/gfxbase.cpp
 REAL_GFXHEX  := ../../src/gfxhex.cpp
