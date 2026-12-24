@@ -100,13 +100,14 @@ class PatternPulse : public EffectWithId<PatternPulse>
         {
             if (step < maxSteps)
             {
+                const uint8_t pulseBrightness = static_cast<uint8_t>(std::clamp(powf(fadeRate, step - 2) * 255.0f, 0.0f, 255.0f));
                 // initial pulse
-                graphics->DrawSafeCircle(centerX, centerY, step, graphics->to16bit(ColorFromPalette(RainbowColors_p, hue, powf(fadeRate, step - 2) * 255.0f)));
+                graphics->DrawSafeCircle(centerX, centerY, step, graphics->to16bit(ColorFromPalette(RainbowColors_p, hue, pulseBrightness)));
 
                 // secondary pulse
                 if (step > 5)
                 {
-                    graphics->DrawSafeCircle(centerX, centerY, step - 3, graphics->to16bit(ColorFromPalette(RainbowColors_p, hue, powf(fadeRate, step - 2) * 255.0f)));
+                    graphics->DrawSafeCircle(centerX, centerY, step - 3, graphics->to16bit(ColorFromPalette(RainbowColors_p, hue, pulseBrightness)));
                 }
                 step++;
             }

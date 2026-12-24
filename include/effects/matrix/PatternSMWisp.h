@@ -58,7 +58,7 @@ class PatternSMWisp : public EffectWithId<PatternSMWisp>
     {
         for (int y = 0; y < MATRIX_HEIGHT; y++)
         {
-            int16_t amount = ((int16_t)noise3d[0][0][y] - 128) * 2 * amplitude + shift * 256;
+            int amount = (static_cast<int>(noise3d[0][0][y]) - 128) * 2 * amplitude + static_cast<int>(shift * 256.0f);
             int delta = abs(amount) >> 8;
             int fraction = abs(amount) & 255;
             for (int x = 0; x < MATRIX_WIDTH; x++)
@@ -91,7 +91,7 @@ class PatternSMWisp : public EffectWithId<PatternSMWisp>
     {
         for (int x = 0; x < MATRIX_WIDTH; x++)
         {
-            int16_t amount = ((int16_t)noise3d[0][x][0] - 128) * 2 * amplitude + shift * 256;
+            int amount = (static_cast<int>(noise3d[0][x][0]) - 128) * 2 * amplitude + static_cast<int>(shift * 256.0f);
             int delta = abs(amount) >> 8;
             int fraction = abs(amount) & 255;
             for (int y = 0; y < MATRIX_HEIGHT; y++)

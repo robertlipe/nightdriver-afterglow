@@ -230,17 +230,17 @@ class PatternSMSnakes : public EffectWithId<PatternSMSnakes>
                 break;
             }
             long temp = trackingObjects[i].time;
-            uint8_t x = trackingObjects[i].posX;
-            uint8_t y = trackingObjects[i].posY;
+            int x = static_cast<int>(trackingObjects[i].posX);
+            int y = static_cast<int>(trackingObjects[i].posY);
             g()->leds[XY(x, y)] += CHSV(trackingObjects[i].hue, 255U,
-                                        trackingObjects[i].speedY * 255); // тут рисуется голова
+                                        static_cast<uint8_t>(std::clamp(trackingObjects[i].speedY * 255.0f, 0.0f, 255.0f))); // тут рисуется голова
 
             for (int m = 0; m < SNAKES_LENGTH; m++)
             { // 16 бит распаковываем, 14 ещё остаётся без дела в запасе, 2 на хвостик
                 x = (WIDTH + x + dx) % WIDTH;
                 y = (HEIGHT + y + dy) % HEIGHT;
                 g()->leds[XY(x, y)] +=
-                    CHSV(trackingObjects[i].hue + (m + trackingObjects[i].speedY) * 4U, 255U, 255U); // тут рисуется тело
+                    CHSV(static_cast<uint8_t>(static_cast<int>(trackingObjects[i].hue + (m + trackingObjects[i].speedY) * 4U)), 255U, 255U); // тут рисуется тело
 
                 if (temp & 0b01)
                 { // младший бит = поворот, старший = направо
@@ -280,8 +280,8 @@ class PatternSMSnakes : public EffectWithId<PatternSMSnakes>
             }
             x = (WIDTH + x + dx) % WIDTH;
             y = (HEIGHT + y + dy) % HEIGHT;
-            g()->leds[XY(x, y)] += CHSV(trackingObjects[i].hue + (SNAKES_LENGTH + trackingObjects[i].speedY) * 4U, 255U,
-                                        (1.0f - trackingObjects[i].speedY) * 255); // хвостик
+            g()->leds[XY(x, y)] += CHSV(static_cast<uint8_t>(static_cast<int>(trackingObjects[i].hue + (SNAKES_LENGTH + trackingObjects[i].speedY) * 4U)), 255U,
+                                        static_cast<uint8_t>(std::clamp((1.0f - trackingObjects[i].speedY) * 255.0f, 0.0f, 255.0f))); // хвостик
         }
     }
 

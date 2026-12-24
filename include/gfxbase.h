@@ -356,7 +356,7 @@ public:
     void fadePixelToBlackBy(int16_t x, int16_t y, uint8_t fadeValue) noexcept;
 
     // Linear-index overload
-    void fadePixelToBlackBy(int16_t i, uint8_t fadeValue) noexcept;
+    void fadePixelToBlackBy(int i, uint8_t fadeValue) noexcept;
 
     __attribute__((always_inline)) virtual void setPixel(int x, CRGB color) noexcept
     {

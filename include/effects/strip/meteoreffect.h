@@ -58,6 +58,7 @@ class MeteorChannel
     const float   minTimeBetweenBeats = 0.6;
 
     MeteorChannel() {}
+    virtual ~MeteorChannel() = default;
 
     virtual void Init(std::shared_ptr<GFXBase> pGFX, size_t count = 4, int size = 4, int decay = 3, float minSpeed = 0.5, float maxSpeed = 0.5)
     {

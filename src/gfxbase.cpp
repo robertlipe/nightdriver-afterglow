@@ -329,7 +329,7 @@ void GFXBase::fadePixelToBlackBy(int16_t x, int16_t y, uint8_t fadeValue) noexce
     px.b = (uint8_t)((((uint16_t)px.b) * scale_fixed) >> 8);
 }
 
-void GFXBase::fadePixelToBlackBy(int16_t i, uint8_t fadeValue) noexcept
+void GFXBase::fadePixelToBlackBy(int i, uint8_t fadeValue) noexcept
 {
     CRGB &px = leds[i];
     const uint8_t scale = 255 - fadeValue;
@@ -1492,9 +1492,9 @@ const GFXBase::PolarMapArray& GFXBase::getPolarMap()
                     float angle_rad = atan2f(static_cast<float>(y), static_cast<float>(x));
                     float radius_float = hypotf(static_cast<float>(x), static_cast<float>(y));
 
-                    rMap[x + C_X][y + C_Y].angle = 128.0f * (angle_rad / std::numbers::pi_v<float>);
-                    rMap[x + C_X][y + C_Y].scaled_radius = radius_float * mapp;
-                    rMap[x + C_X][y + C_Y].unscaled_radius = radius_float;
+                    rMap[x + C_X][y + C_Y].angle = static_cast<uint8_t>(static_cast<int>(128.0f * (angle_rad / std::numbers::pi_v<float>)));
+                    rMap[x + C_X][y + C_Y].scaled_radius = static_cast<uint8_t>(std::clamp(radius_float * mapp, 0.0f, 255.0f));
+                    rMap[x + C_X][y + C_Y].unscaled_radius = static_cast<uint8_t>(std::clamp(radius_float, 0.0f, 255.0f));
                 }
             }
 

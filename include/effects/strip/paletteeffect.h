@@ -147,11 +147,15 @@ class PaletteEffectBase : public EffectWithId<TEffect>
               // We look for each pixel where we cross an even multiple of the light+gap size, which means it's time to start the drawing
               // of the light here
 
-              iColor = fmodf(iColor + _density, 256);
+              iColor = fmodf(iColor + _density, 256.0f);
+              if (iColor < 0.0f)
+                  iColor += 256.0f;
               int index = fmodf(i, totalSize);
               if (index == 0)
               {
-                  CRGB c = ColorFromPalette(_palette, iColor, 255 * _brightness, _blend);
+                  const uint8_t palIndex = static_cast<uint8_t>(std::clamp(iColor, 0.0f, 255.0f));
+                  const uint8_t bright = static_cast<uint8_t>(std::clamp(255.0f * _brightness, 0.0f, 255.0f));
+                  CRGB c = ColorFromPalette(_palette, palIndex, bright, _blend);
                   LEDStripEffect::setPixelsOnAllChannels(i+_startIndex, _lightSize, c,false);
               }
           }

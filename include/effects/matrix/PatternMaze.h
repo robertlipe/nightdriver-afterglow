@@ -302,7 +302,7 @@ public:
         }
     }
 
-    virtual bool Init(std::vector<std::shared_ptr<GFXBase>>& gfx)
+    virtual bool Init(std::vector<std::shared_ptr<GFXBase>>& gfx) override
     {
         if (!LEDStripEffect::Init(gfx))
             return false;

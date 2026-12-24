@@ -227,8 +227,7 @@ public:
                     world[idx].brightness = 0;
                     world[idx].age = 0;
                 } else if (world[idx].prev == 1 && world[idx].alive == 1) {
-                    world[idx].age++;
-                    if (world[idx].age > 255) world[idx].age = 255;
+                    if (world[idx].age < 255) world[idx].age++;
                 }
             }
         }

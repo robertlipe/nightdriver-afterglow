@@ -24,7 +24,7 @@ class PatternSMWalkingMachine : public EffectWithId<PatternSMWalkingMachine>
     PatternSMWalkingMachine() : EffectWithId<PatternSMWalkingMachine>("Machine") {}
     PatternSMWalkingMachine(const JsonObjectConst &jsonObject) : EffectWithId<PatternSMWalkingMachine>(jsonObject) {}
 
-    virtual bool RequiresDoubleBuffering() const
+    bool RequiresDoubleBuffering() const override
     {
         return false;           // Clears every frame, so doesn't need the old buffer copy
     }
@@ -40,8 +40,12 @@ class PatternSMWalkingMachine : public EffectWithId<PatternSMWalkingMachine>
 
         for (int i = 0; i < 7; i++)
         {
-            dot[i].posX = (beatsin16(4, (MATRIX_WIDTH >> 3) << 8, (MATRIX_WIDTH - (MATRIX_WIDTH >> 3) - 1) << 8, i * 8192, i * 8192)) / 255.f;
-            dot[i].posY = (beatsin16(4, (MATRIX_HEIGHT >> 3) << 8, (MATRIX_HEIGHT - (MATRIX_HEIGHT >> 3) - 1) << 8, i * 4096, 16384 + i * 8192)) /  255.f;
+            const float minX = static_cast<float>(MATRIX_WIDTH >> 3);
+            const float maxX = static_cast<float>(MATRIX_WIDTH - (MATRIX_WIDTH >> 3) - 1);
+            const float minY = static_cast<float>(MATRIX_HEIGHT >> 3);
+            const float maxY = static_cast<float>(MATRIX_HEIGHT - (MATRIX_HEIGHT >> 3) - 1);
+            dot[i].posX = minX + (maxX - minX) * (static_cast<float>(beatsin16(4, 0, 65535, i * 8192, i * 8192)) / 65535.0f);
+            dot[i].posY = minY + (maxY - minY) * (static_cast<float>(beatsin16(4, 0, 65535, i * 4096, 16384 + i * 8192)) / 65535.0f);
         }
         for (int i = 0; i < 7; i++)
         {

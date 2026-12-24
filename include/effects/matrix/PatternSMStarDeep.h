@@ -117,10 +117,10 @@ class PatternSMStarDeep : public EffectWithId<PatternSMStarDeep>
 
         for (x = x1; x <= x2; x++)
         {
-            if (isSteep)
-                g()->drawPixel(y, MATRIX_HEIGHT - 1 - x, color);
-            else
-                g()->drawPixel(x, MATRIX_HEIGHT - 1 - y, color);
+            const int px = isSteep ? y : x;
+            const int py = MATRIX_HEIGHT - 1 - (isSteep ? x : y);
+            if (px >= 0 && px < MATRIX_WIDTH && py >= 0 && py < MATRIX_HEIGHT)
+                g()->drawPixel(px, py, color);
             err -= dy;
             if (err < 0)
             {
@@ -135,8 +135,8 @@ class PatternSMStarDeep : public EffectWithId<PatternSMStarDeep>
         g()->Clear();
 
         // Set an initial location and movement vector for the animation center.
-        driftx = random8(4, MATRIX_WIDTH - 4);
-        drifty = random8(4, MATRIX_HEIGHT - 4);
+        driftx = random(4, MATRIX_WIDTH - 4);
+        drifty = random(4, MATRIX_HEIGHT - 4);
 
         driftAngleX = (sin8(random(25, 220)) - 128.0f) / 128.0f;
         driftAngleY = (sin8(random(25, 220)) - 128.0f) / 128.0f;

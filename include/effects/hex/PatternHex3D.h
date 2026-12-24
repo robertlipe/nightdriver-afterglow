@@ -97,7 +97,7 @@ public:
             float height = sinf(x * 0.3f + phase) * cosf(y * 0.3f - phase * 0.8f);
 
             // Base hue for this cube (cube centers share roughly the same coordinates)
-            uint8_t cubeHue = hueOffset + static_cast<uint8_t>((x + y) * 5.0f);
+            uint8_t cubeHue = hueOffset + static_cast<uint8_t>(static_cast<int>((x + y) * 5.0f));
 
             // Adjust brightness and saturation based on the face of the cube
             uint8_t brightness = 255;

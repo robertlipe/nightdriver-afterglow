@@ -38,8 +38,8 @@ class PatternSMSnow : public EffectWithId<PatternSMSnow>
     static void resetFlake(Snowflake& f)
     {
         // Stagger Y start positions so flakes don't all enter at once
-        f.x            = static_cast<float>(random8(MATRIX_WIDTH));
-        f.y            = -static_cast<float>(random8(MATRIX_HEIGHT));
+        f.x            = static_cast<float>(random(MATRIX_WIDTH));
+        f.y            = -static_cast<float>(random(MATRIX_HEIGHT));
         f.speedY       = 0.15f + (static_cast<float>(random8(100)) / 333.0f); // 0.15 - 0.45
         f.driftPhase   = static_cast<float>(random16(628)) / 100.0f;            // 0 - 2pi
         f.driftSpeed   = 0.03f + (static_cast<float>(random8(100)) / 1667.0f);  // 0.03 - 0.09 rad/frame

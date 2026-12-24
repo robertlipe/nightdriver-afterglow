@@ -112,8 +112,12 @@ public:
             // Create arms / bands
             float arms = sinf(swirlAngle * 3.0f); // 3-arm spiral
 
-            // Add some noise to the arms
-            uint8_t noiseVal = inoise8(static_cast<uint32_t>(dist * 40), static_cast<uint32_t>(swirlAngle * 40 * 256), static_cast<uint32_t>(rotationPhase * 2000));
+            // Add some noise to the arms (reduce modulo 65536 before signed conversion so
+            // long-running rotationPhase values cannot overflow int32_t).
+            const uint16_t nx = static_cast<uint16_t>(static_cast<int32_t>(std::fmodf(dist * 40.0f, 65536.0f)));
+            const uint16_t ny = static_cast<uint16_t>(static_cast<int32_t>(std::fmodf(swirlAngle * 40.0f * 256.0f, 65536.0f)));
+            const uint16_t nz = static_cast<uint16_t>(static_cast<int32_t>(std::fmodf(rotationPhase * 2000.0f, 65536.0f)));
+            uint8_t noiseVal = inoise8(nx, ny, nz);
             float noiseF = (noiseVal - 128.0f) / 128.0f;
 
             // Combine arms and noise
@@ -124,7 +128,7 @@ public:
 
             intensity *= falloff;
 
-            auto brightness = static_cast<uint8_t>(intensity * 255.0f);
+            auto brightness = static_cast<uint8_t>(std::clamp(intensity * 255.0f, 0.0f, 255.0f));
 
             // Color shifts towards white/blue at the center, red at the edges
             uint8_t hue = hueOffset + static_cast<uint8_t>(dist * 10);

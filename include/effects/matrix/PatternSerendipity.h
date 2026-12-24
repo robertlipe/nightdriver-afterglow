@@ -71,8 +71,8 @@ class PatternSerendipity : public EffectWithId<PatternSerendipity>
         unsigned long lastMillis;
         unsigned long count;
         int delta;
-        uint8_t up;
-        uint8_t down;
+        int up;
+        int down;
     };
     timer multiTimer[5];
 
