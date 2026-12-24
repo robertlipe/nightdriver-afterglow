@@ -1384,14 +1384,24 @@ void GFXBase::MoveX(uint8_t delta) const
     const int shift = delta % w;
     if (shift == 0)
         return;
+    const int cycles = std::gcd(w, shift);
     for (int y = 0; y < static_cast<int>(_height); y++)
     {
-        for (int m = 0; m < shift; m++)
+        for (int start = 0; start < cycles; start++)
         {
-            const CRGB tmp = leds[XY(0, y)];
-            for (int x = 0; x < w - 1; x++)
-                leds[XY(x, y)] = leds[XY(x + 1, y)];
-            leds[XY(w - 1, y)] = tmp;
+            const CRGB tmp = leds[XY(start, y)];
+            int dst = start;
+            for (;;)
+            {
+                int src = dst + shift;
+                if (src >= w)
+                    src -= w;
+                if (src == start)
+                    break;
+                leds[XY(dst, y)] = leds[XY(src, y)];
+                dst = src;
+            }
+            leds[XY(dst, y)] = tmp;
         }
     }
 }
@@ -1404,15 +1414,24 @@ void GFXBase::MoveY(uint8_t delta) const
     const int shift = delta % h;
     if (shift == 0)
         return;
+    const int cycles = std::gcd(h, shift);
     for (int x = 0; x < static_cast<int>(_width); x++)
     {
-        for (int m = 0; m < shift; m++)
+        for (int start = 0; start < cycles; start++)
         {
-            const CRGB tmp = leds[XY(x, 0)];
-            for (int y = 0; y < h - 1; y++)
-                leds[XY(x, y)] = leds[XY(x, y + 1)];
-
-            leds[XY(x, h - 1)] = tmp;
+            const CRGB tmp = leds[XY(x, start)];
+            int dst = start;
+            for (;;)
+            {
+                int src = dst + shift;
+                if (src >= h)
+                    src -= h;
+                if (src == start)
+                    break;
+                leds[XY(x, dst)] = leds[XY(x, src)];
+                dst = src;
+            }
+            leds[XY(x, dst)] = tmp;
         }
     }
 }

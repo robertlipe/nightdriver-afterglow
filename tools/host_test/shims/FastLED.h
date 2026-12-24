@@ -263,12 +263,12 @@ inline uint8_t scale8_LEAVING_R1_DIRTY(uint8_t i, uint8_t s) { return scale8(i, 
 inline void cleanup_R1() {}
 inline uint8_t triwave8(uint8_t in)
 {
-    return (in & 0x80) ? static_cast<uint8_t>(255 - ((in & 0x7F) << 1))
+    return (in & 0x80) ? static_cast<uint8_t>((255 - in) << 1)
                        : static_cast<uint8_t>((in & 0x7F) << 1);
 }
-inline uint16_t sqrt16(uint32_t x)
+inline uint8_t sqrt16(uint16_t x)
 {
-    return static_cast<uint16_t>(std::sqrt(static_cast<double>(x)));
+    return static_cast<uint8_t>(std::sqrtf(static_cast<float>(x)));
 }
 inline void nscale8(CRGB* leds, uint16_t num_leds, uint8_t scale)
 {
