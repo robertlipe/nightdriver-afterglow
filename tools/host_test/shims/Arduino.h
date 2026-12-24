@@ -54,6 +54,11 @@ inline std::mt19937& HostRng()
     return rng;
 }
 
+inline void randomSeed(unsigned long seed)
+{
+    HostRng().seed(static_cast<std::mt19937::result_type>(seed));
+}
+
 inline long random(long minVal, long maxVal)
 {
     if (maxVal <= minVal)

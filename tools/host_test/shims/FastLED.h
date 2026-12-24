@@ -259,6 +259,23 @@ inline CRGB HeatColor(uint8_t temperature)
 inline uint8_t qadd8(uint8_t a, uint8_t b) { return static_cast<uint8_t>(std::min<int>(255, a + b)); }
 inline uint8_t qsub8(uint8_t a, uint8_t b) { return static_cast<uint8_t>(std::max<int>(0, a - b)); }
 inline uint8_t scale8(uint8_t i, uint8_t s) { return static_cast<uint8_t>((static_cast<uint16_t>(i) * (s + 1)) >> 8); }
+inline uint8_t scale8_LEAVING_R1_DIRTY(uint8_t i, uint8_t s) { return scale8(i, s); }
+inline void cleanup_R1() {}
+inline uint8_t triwave8(uint8_t in)
+{
+    return (in & 0x80) ? static_cast<uint8_t>(255 - ((in & 0x7F) << 1))
+                       : static_cast<uint8_t>((in & 0x7F) << 1);
+}
+inline uint16_t sqrt16(uint32_t x)
+{
+    return static_cast<uint16_t>(std::sqrt(static_cast<double>(x)));
+}
+inline void nscale8(CRGB* leds, uint16_t num_leds, uint8_t scale)
+{
+    for (uint16_t i = 0; i < num_leds; ++i)
+        leds[i].nscale8(scale);
+}
+inline void random16_add_entropy(uint16_t) {}
 inline uint8_t map8(uint8_t in, uint8_t rangeStart, uint8_t rangeEnd)
 {
     const uint8_t rangeWidth = static_cast<uint8_t>(rangeEnd - rangeStart);

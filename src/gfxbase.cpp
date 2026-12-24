@@ -804,34 +804,14 @@ void GFXBase::Caleidoscope5() const
 
 void GFXBase::Caleidoscope6() const
 {
-    for (int x = 1; x < ((_width + 1) / 2); x++)
+    const int half = std::min(static_cast<int>(_width) / 2, static_cast<int>(_height) / 2);
+    for (int y = 0; y < half - 1; y++)
     {
-        leds[XY(7 - x, 7)] = leds[XY(x, 0)];
-    } // a
-    for (int x = 2; x < ((_width + 1) / 2); x++)
-    {
-        leds[XY(7 - x, 6)] = leds[XY(x, 1)];
-    } // b
-    for (int x = 3; x < ((_width + 1) / 2); x++)
-    {
-        leds[XY(7 - x, 5)] = leds[XY(x, 2)];
-    } // c
-    for (int x = 4; x < ((_width + 1) / 2); x++)
-    {
-        leds[XY(7 - x, 4)] = leds[XY(x, 3)];
-    } // d
-    for (int x = 5; x < ((_width + 1) / 2); x++)
-    {
-        leds[XY(7 - x, 3)] = leds[XY(x, 4)];
-    } // e
-    for (int x = 6; x < ((_width + 1) / 2); x++)
-    {
-        leds[XY(7 - x, 2)] = leds[XY(x, 5)];
-    } // f
-    for (int x = 7; x < ((_width + 1) / 2); x++)
-    {
-        leds[XY(7 - x, 1)] = leds[XY(x, 6)];
-    } // g
+        for (int x = y + 1; x < half; x++)
+        {
+            leds[XY(half - 1 - x, half - 1 - y)] = leds[XY(x, y)];
+        }
+    }
 }
 
 // SpiralStream
@@ -1371,12 +1351,15 @@ CRGB GFXBase::HsvToRgb(uint8_t h, uint8_t s, uint8_t v)
 // This can't be in gfxbase.h because it uses the FillGetNoise() function template.
 void GFXBase::MoveInwardX(int startY, int endY)
 {
-    for (int y = startY; y <= endY; y++)
+    const int y0 = std::max(0, startY);
+    const int y1 = std::min(static_cast<int>(_height) - 1, endY);
+    const int mid = static_cast<int>(_width) / 2;
+    for (int y = y0; y <= y1; y++)
     {
-        for (int x = _width / 2; x > 0; x--)
+        for (int x = mid; x > 0; x--)
             leds[XY(x, y)] = leds[XY(x - 1, y)];
 
-        for (int x = _width / 2; x < (int)_width; x++)
+        for (int x = mid; x < static_cast<int>(_width) - 1; x++)
             leds[XY(x, y)] = leds[XY(x + 1, y)];
     }
 }
@@ -1395,27 +1378,41 @@ void GFXBase::MoveOutwardsX(int startY, int endY)
 
 void GFXBase::MoveX(uint8_t delta) const
 {
-    for (int y = 0; y < (int)_height; y++)
+    if (_width == 0 || _height == 0)
+        return;
+    const int w = static_cast<int>(_width);
+    const int shift = delta % w;
+    if (shift == 0)
+        return;
+    for (int y = 0; y < static_cast<int>(_height); y++)
     {
-        for (int x = 0; x < (int)_width - delta; x++)
-            leds[XY(x, y)] = leds[XY(x + delta, y)];
-        for (int x = (int)_width - delta; x < (int)_width; x++)
-            leds[XY(x, y)] = leds[XY(x + delta - (int)_width, y)];
+        for (int m = 0; m < shift; m++)
+        {
+            const CRGB tmp = leds[XY(0, y)];
+            for (int x = 0; x < w - 1; x++)
+                leds[XY(x, y)] = leds[XY(x + 1, y)];
+            leds[XY(w - 1, y)] = tmp;
+        }
     }
 }
 
 void GFXBase::MoveY(uint8_t delta) const
 {
-    CRGB tmp = 0;
-    for (int x = 0; x < (int)_width; x++)
+    if (_width == 0 || _height == 0)
+        return;
+    const int h = static_cast<int>(_height);
+    const int shift = delta % h;
+    if (shift == 0)
+        return;
+    for (int x = 0; x < static_cast<int>(_width); x++)
     {
-        tmp = leds[XY(x, 0)];
-        for (int m = 0; m < delta; m++)
+        for (int m = 0; m < shift; m++)
         {
-            for (int y = 0; y < (int)_height - 1; y++)
+            const CRGB tmp = leds[XY(x, 0)];
+            for (int y = 0; y < h - 1; y++)
                 leds[XY(x, y)] = leds[XY(x, y + 1)];
 
-            leds[XY(x, (int)_height - 1)] = tmp;
+            leds[XY(x, h - 1)] = tmp;
         }
     }
 }
