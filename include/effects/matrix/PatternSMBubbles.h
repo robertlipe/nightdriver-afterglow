@@ -48,8 +48,8 @@ class PatternSMBubbles : public EffectWithId<PatternSMBubbles>
         {
             bubble.boid = Boid(random(MATRIX_WIDTH), 0);
             bubble.boid.hue = random(40, 255);
-            bubble.mass = map(static_cast<float>(random(0, 1000)), 0.0f, 1000.0f, 1.0f, 2.5f);
-            bubble.scale = map(static_cast<float>(random(0, 1000)), 0.0f, 1000.0f, 0.5f, 68.5f);
+            bubble.mass = 1.0f + 1.5f * (static_cast<float>(random(0, 1000)) / 1000.0f);
+            bubble.scale = 0.5f + 68.0f * (static_cast<float>(random(0, 1000)) / 1000.0f);
         }
     }
 
@@ -72,7 +72,6 @@ class PatternSMBubbles : public EffectWithId<PatternSMBubbles>
         for (auto& bubble : activeBubbles)
         {
             bubble.scale += bubble.scaledir;
-            bubble.bbrightness = ::map((long)bubble.boid.location.y, 0L, (long)MATRIX_HEIGHT, 65L, 255L);
             if (bubble.scale > 200 || bubble.scale < 10)
             {
                 bubble.scaledir = -bubble.scaledir;
@@ -92,6 +91,7 @@ class PatternSMBubbles : public EffectWithId<PatternSMBubbles>
                 bubble.boid.location.y = 0;
             }
 
+            bubble.bbrightness = ::map((long)bubble.boid.location.y, 0L, (long)MATRIX_HEIGHT, 65L, 255L);
             g()->drawPixelXYF_Wu(bubble.boid.location.x, MATRIX_HEIGHT - 1 - bubble.boid.location.y,
                          ColorFromPalette(OceanColors_p, bubble.boid.hue * 15, bubble.bbrightness, LINEARBLEND));
         }

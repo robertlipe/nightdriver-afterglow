@@ -1493,7 +1493,7 @@ public:
     for (int i = 0; i < 8; i++)
     {
       CRGB pixelColor = flameColor(static_cast<uint8_t>(std::clamp(255.0f * brightness[i], 0.0f, 255.0f)));
-      pixelColor.fadeToBlackBy(static_cast<uint8_t>(std::clamp(255.0f * (3.0f - brightness[i]), 0.0f, 255.0f)));
+      pixelColor.fadeToBlackBy(static_cast<uint8_t>(std::clamp(255.0f * (1.0f - brightness[i]), 0.0f, 255.0f)));
       DrawRingPixels(i, 1, pixelColor, 0, 2, true);
     }
 

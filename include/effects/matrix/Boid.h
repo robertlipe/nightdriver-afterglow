@@ -112,12 +112,12 @@ class Boid
       location = PVector(x, y);
       maxspeed = 1.5;
       maxforce = 0.05;
-      mass = map(static_cast<float>(random(0, 1000)), 0.0f, 1000.0f, 1.0f, 1.4f);
+      mass = 1.0f + 0.4f * (static_cast<float>(random(0, 1000)) / 1000.0f);
       hue = random(40,255);
     }
 
     static float randomf() {
-      return ::map((float)random(0, 255), 0.0f, 255.0f, -.5f, .5f);
+      return -0.5f + (static_cast<float>(random(0, 255)) / 255.0f);
     }
 
     void run(Boid boids [], uint8_t boidCount) {

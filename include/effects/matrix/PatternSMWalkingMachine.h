@@ -40,14 +40,12 @@ class PatternSMWalkingMachine : public EffectWithId<PatternSMWalkingMachine>
 
         for (int i = 0; i < 7; i++)
         {
-            dot[i].posX = map(static_cast<float>(beatsin16(4, 0, 65535, i * 8192, i * 8192)),
-                              0.0f, 65535.0f,
-                              static_cast<float>(MATRIX_WIDTH >> 3),
-                              static_cast<float>(MATRIX_WIDTH - (MATRIX_WIDTH >> 3) - 1));
-            dot[i].posY = map(static_cast<float>(beatsin16(4, 0, 65535, i * 4096, 16384 + i * 8192)),
-                              0.0f, 65535.0f,
-                              static_cast<float>(MATRIX_HEIGHT >> 3),
-                              static_cast<float>(MATRIX_HEIGHT - (MATRIX_HEIGHT >> 3) - 1));
+            const float minX = static_cast<float>(MATRIX_WIDTH >> 3);
+            const float maxX = static_cast<float>(MATRIX_WIDTH - (MATRIX_WIDTH >> 3) - 1);
+            const float minY = static_cast<float>(MATRIX_HEIGHT >> 3);
+            const float maxY = static_cast<float>(MATRIX_HEIGHT - (MATRIX_HEIGHT >> 3) - 1);
+            dot[i].posX = minX + (maxX - minX) * (static_cast<float>(beatsin16(4, 0, 65535, i * 8192, i * 8192)) / 65535.0f);
+            dot[i].posY = minY + (maxY - minY) * (static_cast<float>(beatsin16(4, 0, 65535, i * 4096, 16384 + i * 8192)) / 65535.0f);
         }
         for (int i = 0; i < 7; i++)
         {
