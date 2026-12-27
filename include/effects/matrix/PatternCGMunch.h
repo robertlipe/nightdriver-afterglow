@@ -204,10 +204,14 @@ public:
             }
         }
         if (t) {
-            int h = t->tm_hour % 12; if (h == 0) h = 12;
+            int h = t->tm_hour;
+            if (!g_ptrSystem->GetDeviceConfig().Use24HourClock()) {
+                h %= 12;
+                if (h == 0) h = 12;
+            }
             int x = (h >= 10) ? 22 : 24; int y = yOff + 12;
             uint16_t cyan = 0x07FF;
-            if (h >= 10) { DrawDigit(x, y, 1, cyan); x += 4; }
+            if (h >= 10) { DrawDigit(x, y, h / 10, cyan); x += 4; }
             DrawDigit(x, y, h % 10, cyan);
             // Colon pulse
             if ((millis() / 500) % 2) {

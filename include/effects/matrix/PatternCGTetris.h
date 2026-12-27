@@ -313,6 +313,10 @@ public:
                     struct tm local_buf;
                     struct tm* local = localtime_r(&now, &local_buf);
                     int h = local->tm_hour;
+                    if (!g_ptrSystem->GetDeviceConfig().Use24HourClock()) {
+                        h %= 12;
+                        if (h == 0) h = 12;
+                    }
                     int m = local->tm_min;
 
                     QueueDigit(h / 10, 0);

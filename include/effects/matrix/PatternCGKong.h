@@ -406,6 +406,10 @@ private:
         struct tm tm_buf;
         struct tm* t = localtime_r(&now, &tm_buf);
         int hours = t->tm_hour;
+        if (!g_ptrSystem->GetDeviceConfig().Use24HourClock()) {
+            hours %= 12;
+            if (hours == 0) hours = 12;
+        }
         int mins = t->tm_min;
         std::array digits = {hours / 10, hours % 10, 10, mins / 10, mins % 10};
 
