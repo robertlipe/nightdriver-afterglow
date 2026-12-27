@@ -138,28 +138,26 @@ void GFXBase::Clear(CRGB color)
         fill_solid(leds, _ledcount, color);
 }
 
-// getPixel
-//
-// Retrieves the color of a pixel at the specified X and Y coordinates.
+// Cold error helpers kept out-of-line so inline getPixel()/setPixel() stay tiny.
 
-CRGB GFXBase::getPixel(int16_t x, int16_t y) const
+void GFXBase::PanicInvalidPixel(int16_t x, int16_t y) const
 {
-    if (isValidPixel(x, y))
-        return leds[XY(x, y)];
-    else
-        Panic("Invalid index in getPixel: x=%d, y=%d, ledcount=%u", x, y, (unsigned)_ledcount);
+    Panic("Invalid index in getPixel: x=%d, y=%d, ledcount=%u", x, y, (unsigned)_ledcount);
 }
 
-// getPixel
-//
-// Retrieves the color of a pixel at the specified linear index.
-
-CRGB GFXBase::getPixel(int16_t i) const
+void GFXBase::PanicInvalidPixel(int16_t i) const
 {
-    if (isValidPixel(i))
-        return leds[i];
-    else
-        Panic("Invalid index in getPixel: i=%d, ledcount=%u", i, (unsigned)_ledcount);
+    Panic("Invalid index in getPixel: i=%d, ledcount=%u", i, (unsigned)_ledcount);
+}
+
+void GFXBase::LogInvalidPixel(int16_t x, int16_t y) const noexcept
+{
+    debugE("Invalid setPixel request: x=%d, y=%d, ledcount=%u", x, y, (unsigned)_ledcount);
+}
+
+void GFXBase::LogInvalidPixel(int x) const noexcept
+{
+    debugE("Invalid setPixel request: x=%d, ledcount=%u", x, (unsigned)_ledcount);
 }
 
 void GFXBase::drawPixel(int16_t x, int16_t y, uint16_t color)
@@ -288,30 +286,6 @@ void GFXBase::fillLeds(std::unique_ptr<CRGB[]> &pLEDs)
     for (int x = 0; x < _width; x++)
         for (int y = 0; y < _height; y++)
             setPixel(x, y, pLEDs[y * _width + x]);
-}
-
-void GFXBase::setPixel(int16_t x, int16_t y, uint16_t color)
-{
-    if (isValidPixel(x, y))
-        leds[XY(x, y)] = from16Bit(color);
-    else
-        debugE("Invalid setPixel request: x=%d, y=%d, ledcount=%u", x, y, (unsigned)_ledcount);
-}
-
-void GFXBase::setPixel(int16_t x, int16_t y, CRGB color)
-{
-    if (isValidPixel(x, y))
-        leds[XY(x, y)] = color;
-    else
-        debugE("Invalid setPixel request: x=%d, y=%d, ledcount=%u", x, y, (unsigned)_ledcount);
-}
-
-void GFXBase::setPixel(int16_t x, int r, int g, int b)
-{
-    if (isValidPixel(x))
-        setPixel(x, CRGB(r, g, b));
-    else
-        debugE("Invalid setPixel request: x=%d, ledcount=%u", x, (unsigned)_ledcount);
 }
 
 // fadePixelToBlackBy

@@ -216,7 +216,10 @@ public:
     bool SerializeToJSON(JsonObject& jsonObject) override;
 
     // Must provide at least one drawing instance, like the first matrix or strip we are drawing on
-    std::shared_ptr<GFXBase> g(int iChannel = 0) const;
+    const std::shared_ptr<GFXBase>& g(int iChannel = 0) const
+    {
+        return _gfx[iChannel];
+    }
 
     // ShowVU - Control whether VU meter should be drawn.  Returns the previous state when set.
     virtual bool ShowVU(bool bShow);

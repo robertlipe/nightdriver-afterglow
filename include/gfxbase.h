@@ -204,7 +204,7 @@ public:
         return _currentPalette;
     }
 
-    virtual size_t GetLEDCount() const
+    size_t GetLEDCount() const
     {
         return _ledcount;
     }
@@ -256,14 +256,17 @@ public:
     virtual void Clear(CRGB color = CRGB::Black);
 
     __attribute__((always_inline))
-    virtual bool isValidPixel(uint x, uint y) const noexcept
+    #if HEXAGON
+    virtual
+    #endif
+    bool isValidPixel(uint x, uint y) const noexcept
     {
         // Check that the pixel location is within the matrix's bounds
         return x < _width && y < _height;
     }
 
     __attribute__((always_inline))
-    virtual bool isValidPixel(uint n) const noexcept
+    bool isValidPixel(uint n) const noexcept
     {
         // Check that the pixel location is within the matrix's bounds
         return n < _ledcount;
@@ -314,18 +317,28 @@ public:
     #endif
 
     // Retrieves the color of a pixel at the specified X and Y coordinates.
-    virtual CRGB getPixel(int16_t x, int16_t y) const;
+    __attribute__((always_inline)) CRGB getPixel(int16_t x, int16_t y) const
+    {
+        if (isValidPixel(x, y))
+            return leds[XY(x, y)];
+        PanicInvalidPixel(x, y);
+    }
 
     // Retrieves the color of a pixel at the specified linear index.
-    virtual CRGB getPixel(int16_t i) const;
+    __attribute__((always_inline)) CRGB getPixel(int16_t i) const
+    {
+        if (isValidPixel(i))
+            return leds[i];
+        PanicInvalidPixel(i);
+    }
 
-    __attribute__((always_inline)) virtual void addColor(int16_t i, CRGB c)
+    __attribute__((always_inline)) void addColor(int16_t i, CRGB c)
     {
         if (isValidPixel(i))
             leds[i] += c;
     }
 
-    __attribute__((always_inline)) virtual void drawPixel(int16_t x, int16_t y, CRGB color)
+    __attribute__((always_inline)) void drawPixel(int16_t x, int16_t y, CRGB color)
     {
         if (isValidPixel(x, y))
             leds[XY(x, y)] = color;
@@ -347,9 +360,29 @@ public:
 
     virtual void fillLeds(std::unique_ptr<CRGB[]> &pLEDs);
 
-    virtual void setPixel(int16_t x, int16_t y, uint16_t color);
-    virtual void setPixel(int16_t x, int16_t y, CRGB color);
-    virtual void setPixel(int16_t x, int r, int g, int b);
+    __attribute__((always_inline)) void setPixel(int16_t x, int16_t y, uint16_t color) noexcept
+    {
+        if (isValidPixel(x, y))
+            leds[XY(x, y)] = from16Bit(color);
+        else
+            LogInvalidPixel(x, y);
+    }
+
+    __attribute__((always_inline)) void setPixel(int16_t x, int16_t y, CRGB color) noexcept
+    {
+        if (isValidPixel(x, y))
+            leds[XY(x, y)] = color;
+        else
+            LogInvalidPixel(x, y);
+    }
+
+    __attribute__((always_inline)) void setPixel(int16_t x, int r, int g, int b) noexcept
+    {
+        if (isValidPixel(x))
+            setPixel(x, CRGB(r, g, b));
+        else
+            LogInvalidPixel(x);
+    }
 
     // Fast per-pixel fade toward black by 'fadeValue' (0..255).
     // Applies scale = 255 - fadeValue to the pixel's RGB in-place.
@@ -358,13 +391,18 @@ public:
     // Linear-index overload
     void fadePixelToBlackBy(int i, uint8_t fadeValue) noexcept;
 
-    __attribute__((always_inline)) virtual void setPixel(int x, CRGB color) noexcept
+    __attribute__((always_inline)) void setPixel(int x, CRGB color) noexcept
     {
         if (isValidPixel(x))
             leds[x] = color;
         else
-            debugE("Invalid setPixel request: x=%d, ledcount=%u", x, (unsigned)_ledcount);
+            LogInvalidPixel(x);
     }
+
+    [[noreturn, gnu::cold, gnu::noinline]] void PanicInvalidPixel(int16_t x, int16_t y) const;
+    [[noreturn, gnu::cold, gnu::noinline]] void PanicInvalidPixel(int16_t i) const;
+    [[gnu::cold, gnu::noinline]] void LogInvalidPixel(int16_t x, int16_t y) const noexcept;
+    [[gnu::cold, gnu::noinline]] void LogInvalidPixel(int x) const noexcept;
 
     // DrawSafeCircle
     virtual void DrawSafeCircle(int centerX, int centerY, int radius, CRGB color) noexcept;

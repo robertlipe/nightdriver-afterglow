@@ -136,7 +136,10 @@ class LEDStripEffect : public IJSONSerializable
     virtual void Start() {}                                         // Optional method called when time to clean/init the effect
     virtual void Draw() = 0;                                        // Your effect must implement these
 
-    std::shared_ptr<GFXBase> g(size_t channel = 0) const;
+    const std::shared_ptr<GFXBase>& g(size_t channel = 0) const
+    {
+        return _GFX[channel];
+    }
 
     #if HEXAGON
       std::shared_ptr<HexagonGFX> hg(size_t channel = 0);

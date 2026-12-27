@@ -248,11 +248,6 @@ void EffectManager::AddEffectEventListener(IEffectEventListener& listener)
 }
 
 // Must provide at least one drawing instance, like the first matrix or strip we are drawing on
-std::shared_ptr<GFXBase> EffectManager::g(int iChannel) const
-{
-    return _gfx[iChannel];
-}
-
 bool EffectManager::IsEffectEnabled(size_t i) const
 {
     if (i >= _vEffects.size())
