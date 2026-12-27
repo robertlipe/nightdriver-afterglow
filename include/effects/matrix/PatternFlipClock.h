@@ -99,10 +99,10 @@ class PatternFlipClock : public EffectWithId<PatternFlipClock>
     // "AM" or "PM" in a tiny 3x5 pixel font, each row is 3 bits
     void DrawAmPm(int x, int y, bool pm)
     {
-        static constexpr uint8_t A[5] = { 2, 5, 7, 5, 5 };
-        static constexpr uint8_t P[5] = { 7, 5, 7, 4, 4 };
-        static constexpr uint8_t M[5] = { 5, 7, 7, 5, 5 };
-        const uint8_t * letters[2] = { pm ? P : A, M };
+        static constexpr std::array<uint8_t, 5> A = { 2, 5, 7, 5, 5 };
+        static constexpr std::array<uint8_t, 5> P = { 7, 5, 7, 4, 4 };
+        static constexpr std::array<uint8_t, 5> M = { 5, 7, 7, 5, 5 };
+        const std::array<const uint8_t *, 2> letters = { pm ? P.data() : A.data(), M.data() };
         const uint16_t color = Color(CRGB(255, 255, 255));
 
         for (int i = 0; i < 2; i++)

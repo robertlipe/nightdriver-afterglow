@@ -17,7 +17,7 @@ class PatternSMGravityBalls : public EffectWithId<PatternSMGravityBalls>
     };
 
     static constexpr int COUNT = 7;
-    Ball balls[COUNT];
+    std::array<Ball, COUNT> balls{};
 
     float newpos()
     {

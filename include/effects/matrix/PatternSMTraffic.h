@@ -33,11 +33,11 @@ class PatternSMTraffic : public EffectWithId<PatternSMTraffic>
     uint8_t pcnt;       // какой-то счётчик какого-то прогресса
     uint8_t deltaValue; // просто повторно используемая переменная
 
-    static constexpr uint32_t colors[4][4] = {// light |atr_light |stop_light|atr_stop
-                                              {0xCFCF20, 0xCFCF10, 0x7F000F, 0x6F0008},
-                                              {0x5F5F5F, 0x5F5F3F, 0x00707F, 0x006060},
-                                              {0x306F00, 0x306F05, 0x4F004F, 0x4F054F},
-                                              {0xFFFFFF, 0xFFFFF5, 0xF0E68C, 0xF0E685}};
+    static constexpr std::array<std::array<uint32_t, 4>, 4> colors = {{// light |atr_light |stop_light|atr_stop
+                                                                       {{0xCFCF20, 0xCFCF10, 0x7F000F, 0x6F0008}},
+                                                                       {{0x5F5F5F, 0x5F5F3F, 0x00707F, 0x006060}},
+                                                                       {{0x306F00, 0x306F05, 0x4F004F, 0x4F054F}},
+                                                                       {{0xFFFFFF, 0xFFFFF5, 0xF0E68C, 0xF0E685}}}};
 
   public:
     PatternSMTraffic() : EffectWithId<PatternSMTraffic>("Traffic")

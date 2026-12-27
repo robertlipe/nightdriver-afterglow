@@ -11,8 +11,8 @@ class PatternSMMetaBalls : public EffectWithId<PatternSMMetaBalls>
 {
   private:
 
-    int bx[5];
-    int by[5];
+    std::array<int, 5> bx{};
+    std::array<int, 5> by{};
 
     uint8_t dist(int x1, int y1, int x2, int y2)
     {

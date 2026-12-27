@@ -539,7 +539,7 @@ class TwinkleStarEffect : public EffectWithId<TwinkleStarEffect>
   private:
 
     #define NUM_TWINKLES 100
-    int buffer[NUM_TWINKLES];
+    std::array<int, NUM_TWINKLES> buffer{};
 
   public:
 

@@ -21,7 +21,7 @@ class PatternSMBubbles : public EffectWithId<PatternSMBubbles>
         int scaledir{1};
         int bbrightness{0};
     };
-    Bubble bubbles[NUM_PARTICLES];
+    std::array<Bubble, NUM_PARTICLES> bubbles{};
     uint16_t x;
     uint16_t y;
     uint16_t z;
@@ -68,7 +68,7 @@ class PatternSMBubbles : public EffectWithId<PatternSMBubbles>
             count += speed;
         }
 
-        std::span<Bubble> activeBubbles(bubbles + 5, count - 5);
+        std::span<Bubble> activeBubbles(bubbles.data() + 5, count - 5);
         for (auto& bubble : activeBubbles)
         {
             bubble.scale += bubble.scaledir;

@@ -107,7 +107,7 @@ struct BlueprintStep {
 
 class PatternCGTetris : public EffectWithId<PatternCGTetris> {
 private:
-    uint8_t grid[MAX_GRID_W][MAX_GRID_H]; // Stores ColorIndex + 1 (0=Empty)
+    std::array<std::array<uint8_t, MAX_GRID_H>, MAX_GRID_W> grid{}; // Stores ColorIndex + 1 (0=Empty)
     int gridW; // Calculated at runtime
     int gridH;
 
@@ -213,7 +213,8 @@ private:
     }
 
     void ClearGrid() {
-        memset(grid, 0, sizeof(grid));
+        for (auto& col : grid)
+            col.fill(0);
     }
 
     // Optimized bounds check
