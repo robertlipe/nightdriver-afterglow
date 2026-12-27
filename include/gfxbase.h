@@ -256,13 +256,16 @@ public:
     virtual void Clear(CRGB color = CRGB::Black);
 
     __attribute__((always_inline))
-    #if HEXAGON
-    virtual
-    #endif
     bool isValidPixel(uint x, uint y) const noexcept
     {
         // Check that the pixel location is within the matrix's bounds
+        #if USE_HUB75
+        return x < MATRIX_WIDTH && y < MATRIX_HEIGHT;
+        #elif HEXAGON
+        return xy(x, y) < _ledcount;
+        #else
         return x < _width && y < _height;
+        #endif
     }
 
     __attribute__((always_inline))
@@ -308,7 +311,7 @@ public:
     // it's a very simple layout.  Others may need to override this function.  Using a #define here allows
     // us to avoid an extra virtual function call in the inner loop of the effects.
 
-    #if USE_HUB75 || USE_ESP_HUB75 || USE_MPDMA_HUB75
+    #if USE_HUB75
         #define XY(x, y) ((y) * MATRIX_WIDTH + (x))
     #elif HELMET
         #define XY(x, y) (x, MATRIX_HEIGHT - 1 - y)           // Invert the Y axis for the helmet display

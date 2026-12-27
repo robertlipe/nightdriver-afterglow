@@ -105,10 +105,6 @@ public:
     // crash, though they will appear optically skewed due to the non-square grid.
     uint16_t xy(uint16_t x, uint16_t y) const noexcept override;
 
-    bool isValidPixel(uint x, uint y) const noexcept override {
-        return xy(x, y) < _ledcount;
-    }
-
     // --- Native Hex Drawing Primitives ---
 
     // The core math engine of the hex grid. Maps a virtual Q/R/S axial coordinate
