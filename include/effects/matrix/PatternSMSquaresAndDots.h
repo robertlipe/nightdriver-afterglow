@@ -31,6 +31,8 @@ class PatternSMSquaresAndDots : public EffectWithId<PatternSMSquaresAndDots>
     {
     }
 
+    bool ShouldShowTitle() const override { return false; }
+
     void printSpr(int x, int y, int numSpr)
     {
         int hue = random8();
