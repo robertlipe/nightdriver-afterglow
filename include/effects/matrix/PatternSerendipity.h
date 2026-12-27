@@ -67,30 +67,50 @@ class PatternSerendipity : public EffectWithId<PatternSerendipity>
     // Timer stuff (Oszillators)
     struct timer
     {
-        unsigned long takt;
-        unsigned long lastMillis;
-        unsigned long count;
-        int delta;
-        int up;
-        int down;
+        unsigned long takt = 0;
+        unsigned long lastMillis = 0;
+        int count = 0;
+        int delta = 1;
+        int up = 0;
+        int down = 0;
     };
-    timer multiTimer[5];
 
-    int timers = sizeof(multiTimer) / sizeof(multiTimer[0]);
+    enum class TimerId : size_t
+    {
+        X2 = 0,
+        Y2 = 1,
+        Color = 2,
+        X1 = 3,
+        Y1 = 4,
+        Count = 5
+    };
+
+    std::array<timer, static_cast<size_t>(TimerId::Count)> multiTimer{};
+
+    timer& Timer(TimerId id) { return multiTimer[static_cast<size_t>(id)]; }
+    const timer& Timer(TimerId id) const { return multiTimer[static_cast<size_t>(id)]; }
 
     // counts all variables with different speeds linear up and down
     void UpdateTimers()
     {
-        unsigned long now = millis();
-        for (int i = 0; i < timers; i++)
+        const unsigned long now = millis();
+        for (auto& t : multiTimer)
         {
-            while (now - multiTimer[i].lastMillis >= multiTimer[i].takt)
+            if (t.takt == 0 || t.up <= t.down)
+                continue;
+            while (now - t.lastMillis >= t.takt)
             {
-                multiTimer[i].lastMillis += multiTimer[i].takt;
-                multiTimer[i].count = multiTimer[i].count + multiTimer[i].delta;
-                if ((multiTimer[i].count == multiTimer[i].up) || (multiTimer[i].count == multiTimer[i].down))
+                t.lastMillis += t.takt;
+                t.count += t.delta;
+                if (t.count >= t.up)
                 {
-                    multiTimer[i].delta = -multiTimer[i].delta;
+                    t.count = t.up;
+                    t.delta = -1;
+                }
+                else if (t.count <= t.down)
+                {
+                    t.count = t.down;
+                    t.delta = 1;
                 }
             }
         }
@@ -106,43 +126,15 @@ class PatternSerendipity : public EffectWithId<PatternSerendipity>
         if (!LEDStripEffect::Init(gfx))
             return false;
 
-        // set all counting directions positive for the beginning
-        for (int i = 0; i < timers; i++)
-            multiTimer[i].delta = 1;
-
         // set range (up/down), speed (takt=ms between steps) and starting point of all oszillators
-
-        unsigned long now = millis();
-
-        multiTimer[0].lastMillis = now;
-        multiTimer[0].takt = 42; // x1
-        multiTimer[0].up = MATRIX_WIDTH - 1;
-        multiTimer[0].down = 0;
-        multiTimer[0].count = 0;
-
-        multiTimer[1].lastMillis = now;
-        multiTimer[1].takt = 55; // y1
-        multiTimer[1].up = MATRIX_HEIGHT - 1;
-        multiTimer[1].down = 0;
-        multiTimer[1].count = 0;
-
-        multiTimer[2].lastMillis = now;
-        multiTimer[2].takt = 3; // color
-        multiTimer[2].up = 255;
-        multiTimer[2].down = 0;
-        multiTimer[2].count = 0;
-
-        multiTimer[3].lastMillis = now;
-        multiTimer[3].takt = 71; // x2
-        multiTimer[3].up = MATRIX_WIDTH - 1;
-        multiTimer[3].down = 0;
-        multiTimer[3].count = 0;
-
-        multiTimer[4].lastMillis = now;
-        multiTimer[4].takt = 89; // y2
-        multiTimer[4].up = MATRIX_HEIGHT - 1;
-        multiTimer[4].down = 0;
-        multiTimer[4].count = 0;
+        const unsigned long now = millis();
+        multiTimer = {{
+            { 42, now, 0, 1, MATRIX_WIDTH - 1,  0 }, // x2
+            { 55, now, 0, 1, MATRIX_HEIGHT - 1, 0 }, // y2
+            {  3, now, 0, 1, 255,               0 }, // color
+            { 71, now, 0, 1, MATRIX_WIDTH - 1,  0 }, // x1
+            { 89, now, 0, 1, MATRIX_HEIGHT - 1, 0 }, // y1
+        }};
 
         return true;
     }
@@ -157,11 +149,11 @@ class PatternSerendipity : public EffectWithId<PatternSerendipity>
         // draw just a line defined by 5 oszillators
 
         graphics->drawLine(
-            multiTimer[3].count, // x1
-            multiTimer[4].count, // y1
-            multiTimer[0].count, // x2
-            multiTimer[1].count, // y2
-            CRGB(CHSV(multiTimer[2].count, 255, 255)));
+            Timer(TimerId::X1).count,
+            Timer(TimerId::Y1).count,
+            Timer(TimerId::X2).count,
+            Timer(TimerId::Y2).count,
+            CRGB(CHSV(static_cast<uint8_t>(Timer(TimerId::Color).count), 255, 255)));
 
         graphics->BlurFrame(50);
 
