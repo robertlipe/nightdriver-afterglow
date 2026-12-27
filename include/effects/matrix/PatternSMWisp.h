@@ -25,7 +25,7 @@ class PatternSMWisp : public EffectWithId<PatternSMWisp>
         MATRIX_HEIGHT / 2 + (MATRIX_HEIGHT % 2); // center of the YGREK matrix, shifted up if the height is even
 
     static constexpr size_t BUFFER_SIZE = MATRIX_WIDTH * MATRIX_HEIGHT;
-    CRGB ledsbuff[BUFFER_SIZE]; // копия массива leds[] целиком
+    std::array<CRGB, BUFFER_SIZE> ledsbuff{}; // копия массива leds[] целиком
 
     static constexpr int WISP_NUM_LAYERS = 1; // в кометах используется 1 слой, но для огня 2018 нужно 2
     static constexpr int WISP_NUM_LAYERSMAX = 2;
@@ -37,9 +37,9 @@ class PatternSMWisp : public EffectWithId<PatternSMWisp>
         uint32_t scale_x;
         uint32_t scale_y;
     };
-    NoiseLayer noiseLayers[WISP_NUM_LAYERSMAX];
+    std::array<NoiseLayer, WISP_NUM_LAYERSMAX> noiseLayers{};
 
-    uint8_t noise3d[WISP_NUM_LAYERSMAX][MATRIX_WIDTH][MATRIX_HEIGHT]; // двухслойная маска или хранилище свойств в
+    std::array<std::array<std::array<uint8_t, MATRIX_HEIGHT>, MATRIX_WIDTH>, WISP_NUM_LAYERSMAX> noise3d{}; // двухслойная маска или хранилище свойств в
                                                                  // размер всей матрицы
 
     int zD;
@@ -84,7 +84,7 @@ class PatternSMWisp : public EffectWithId<PatternSMWisp>
                     (PixelB.nscale8(ease8InOutApprox(fraction))); // lerp8by8(PixelA, PixelB, fraction );
             }
         }
-        memcpy(g()->leds, ledsbuff, sizeof(CRGB) * std::min(BUFFER_SIZE, static_cast<size_t>(g()->GetLEDCount())));
+        std::copy_n(ledsbuff.data(), std::min(BUFFER_SIZE, static_cast<size_t>(g()->GetLEDCount())), g()->leds);
     }
 
     void MoveFractionalNoiseY(int amplitude = 1, float shift = 0)
@@ -118,7 +118,7 @@ class PatternSMWisp : public EffectWithId<PatternSMWisp>
                     (PixelA.nscale8(ease8InOutApprox(255 - fraction))) + (PixelB.nscale8(ease8InOutApprox(fraction)));
             }
         }
-        memcpy(g()->leds, ledsbuff, sizeof(CRGB) * std::min(BUFFER_SIZE, static_cast<size_t>(g()->GetLEDCount())));
+        std::copy_n(ledsbuff.data(), std::min(BUFFER_SIZE, static_cast<size_t>(g()->GetLEDCount())), g()->leds);
     }
 
     void FillNoise(int layer)

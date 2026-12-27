@@ -2,17 +2,25 @@
 
 #include "effectmanager.h"
 
-#include <algorithm>
-
 // Inspired from https://editor.soulmatelights.com/gallery/843-squares-and-dots
 // This looks better on 2812's than on HUB75.
 
 class PatternSMSquaresAndDots : public EffectWithId<PatternSMSquaresAndDots>
 {
   private:
-    const uint8_t sprites[2][3][3] = {
-        1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0,
-    };
+    static constexpr size_t SPRITE_SIZE = 3;
+    static constexpr std::array<std::array<std::array<uint8_t, SPRITE_SIZE>, SPRITE_SIZE>, 2> sprites = {{
+        {{
+            {{1, 1, 1}},
+            {{1, 0, 1}},
+            {{1, 1, 1}},
+        }},
+        {{
+            {{0, 0, 0}},
+            {{0, 1, 0}},
+            {{0, 0, 0}},
+        }},
+    }};
 
   public:
     PatternSMSquaresAndDots() : EffectWithId<PatternSMSquaresAndDots>("Squares and Dots")
@@ -23,16 +31,14 @@ class PatternSMSquaresAndDots : public EffectWithId<PatternSMSquaresAndDots>
     {
     }
 
-    bool ShouldShowTitle() const override { return false; }
-
     void printSpr(int x, int y, int numSpr)
     {
         int hue = random8();
-        int startX = std::clamp(x, 3, MATRIX_WIDTH - 3);
-        int startY = std::clamp(y, 3, MATRIX_HEIGHT - 3);
-        for (unsigned j = 0; j < 3; j++)
+        int startX = std::clamp<int>(x, SPRITE_SIZE, MATRIX_WIDTH - SPRITE_SIZE);
+        int startY = std::clamp<int>(y, SPRITE_SIZE, MATRIX_HEIGHT - SPRITE_SIZE);
+        for (size_t j = 0; j < SPRITE_SIZE; j++)
         {
-            for (unsigned i = 0; i < 3; i++)
+            for (size_t i = 0; i < SPRITE_SIZE; i++)
             {
                 uint16_t index = XY(startX + i, startY + j);
                 if (sprites[numSpr][i][j])
