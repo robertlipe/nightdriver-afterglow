@@ -53,36 +53,37 @@ class PatternSMGravityBalls : public EffectWithId<PatternSMGravityBalls>
 
     void Draw() override
     {
-        for (int i = 0; i < COUNT; i++)
+        for (int i = 0; auto& ball : balls)
         {
-            if (balls[i].posx < 1.0f || balls[i].posx > (float)MATRIX_WIDTH - 2.0f)
+            if (ball.posx < 1.0f || ball.posx > (float)MATRIX_WIDTH - 2.0f)
             {
-                balls[i].velx = -balls[i].velx;
-                if (balls[i].velx * balls[i].velx > 5.0f)
+                ball.velx = -ball.velx;
+                if (ball.velx * ball.velx > 5.0f)
                 {
-                    balls[i].velx = newvel();
+                    ball.velx = newvel();
                 }
-                if (balls[i].posx < 0.0f || balls[i].posx > (float)MATRIX_WIDTH)
+                if (ball.posx < 0.0f || ball.posx > (float)MATRIX_WIDTH)
                 {
-                    balls[i].posx = newpos();
+                    ball.posx = newpos();
                 }
             }
-            if (balls[i].posy < 1.0f || balls[i].posy > (float)MATRIX_HEIGHT - 2.0f)
+            if (ball.posy < 1.0f || ball.posy > (float)MATRIX_HEIGHT - 2.0f)
             {
-                balls[i].vely = -balls[i].vely;
-                if (balls[i].vely * balls[i].vely > 10.0f)
+                ball.vely = -ball.vely;
+                if (ball.vely * ball.vely > 10.0f)
                 {
-                    balls[i].vely = newvel();
+                    ball.vely = newvel();
                 }
-                if (balls[i].posy < 0.0f || balls[i].posy > (float)MATRIX_HEIGHT)
+                if (ball.posy < 0.0f || ball.posy > (float)MATRIX_HEIGHT)
                 {
-                    balls[i].posy = newpos();
+                    ball.posy = newpos();
                 }
             }
-            balls[i].vely += 0.1F;
-            balls[i].posx = balls[i].posx - balls[i].velx + balls[i].accel;
-            balls[i].posy = balls[i].posy - balls[i].vely - balls[i].accel;
-            g()->drawPixelXYF_Wu(balls[i].posx, MATRIX_HEIGHT - balls[i].posy, ColorFromPalette(CloudColors_p, i * 80, 255, LINEARBLEND));
+            ball.vely += 0.1F;
+            ball.posx = ball.posx - ball.velx + ball.accel;
+            ball.posy = ball.posy - ball.vely - ball.accel;
+            g()->drawPixelXYF_Wu(ball.posx, MATRIX_HEIGHT - ball.posy, ColorFromPalette(CloudColors_p, i * 80, 255, LINEARBLEND));
+            ++i;
         }
 
         g()->blur2d(g()->leds, MATRIX_WIDTH, 0, MATRIX_HEIGHT, 0, 15);

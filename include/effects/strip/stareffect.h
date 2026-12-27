@@ -538,7 +538,7 @@ class TwinkleStarEffect : public EffectWithId<TwinkleStarEffect>
 {
   private:
 
-    #define NUM_TWINKLES 100
+    static constexpr size_t NUM_TWINKLES = 100;
     std::array<int, NUM_TWINKLES> buffer{};
 
   public:
@@ -549,27 +549,22 @@ class TwinkleStarEffect : public EffectWithId<TwinkleStarEffect>
     bool Init(std::vector<std::shared_ptr<GFXBase>>& gfx) override
     {
         LEDStripEffect::Init(gfx);
-        for (int i = 0; i < NUM_TWINKLES; i++)
-            buffer[i] = -1;
+        buffer.fill(-1);
         return true;
     }
 
     void Draw() override
     {
         // Rotate the buffer
-
-        for (int i = 0; i < NUM_TWINKLES - 1; i++)
-            buffer[i] = buffer[i + 1];
+        std::shift_left(buffer.begin(), buffer.end(), 1);
 
         // If we had a valid pixel in slot 0, we can blank it now
+        if (buffer.front() >= 0)
+            setPixelsOnAllChannels(buffer.front(), 0, 0, 0);
 
-        if (buffer[0] >= 0)
-            setPixelsOnAllChannels(buffer[0], 0, 0, 0);
-
-        // Pick a random pixel and put it in the TOP slot
-
-        int iNew = (int) random_range(0U, _cLEDs);
+        // Pick a random pixel and put it in the TOP slot (random_range is inclusive on integrals).
+        const int iNew = (_cLEDs > 0) ? static_cast<int>(random_range(0U, _cLEDs - 1)) : 0;
         setPixelOnAllChannels(iNew, RandomRainbowColor());
-        buffer[NUM_TWINKLES - 1] = iNew;
+        buffer.back() = iNew;
     }
 };
