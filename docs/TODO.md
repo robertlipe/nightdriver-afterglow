@@ -10,13 +10,13 @@
 
 ## 3. Effects Modernization & Engine Optimization
 * [ ] **SoulMate (`*SM*`) & Legacy Matrix Effects**:
-  * [ ] Refactor remaining heavy patterns (`PatternSMFire2021/2012`, `PatternSMNoise*`).
+  * [x] Refactor remaining heavy patterns (`PatternSMFire2021`, `PatternSMFire2012` done in PR #135; `PatternSMNoise*` left if needed).
   * [x] Audit bounds checking & loop variable underflows (`uint8_t` iterators vs native `int`) across the 54 matrix effects covered by `tools/host_test/` in PRs #133–#134. *(~15–20 non-network/GIF matrix effects remain untested.)*
 * [ ] **Audio/FFT Optimization**: Evaluate replacing `kosme/arduinoFFT` with Espressif’s `esp-dsp` (leveraging ESP32-S3 LX7 PIE vector instructions).
 
 ## 4. Core Firmware Modernization (C++26 Standards)
 * [x] **Retire TaskManager VAXian Idle Spinners (`taskmgr.cpp`)**: Done — replaced Dave's legacy `Idle0`/`Idle1` busy-loop tasks with a 1 Hz `esp_timer` sampling FreeRTOS's `ulTaskGetIdleRunTimeCounterForCore()` against `portGET_RUN_TIME_COUNTER_VALUE()`, letting the real `IDLE0`/`IDLE1` tasks sleep in `WFI` and feed `task_wdt`.
-* [ ] **Data Structures**: Migrate raw C arrays to `std::array` across effects and math classes for bounds safety and range support.
+* [ ] **Data Structures**: Migrate raw C arrays to `std::array` across effects and math classes for bounds safety and range support. *(Salvaged `PatternSMSquaresAndDots`, `PatternSMSunRadiation`, and `PatternSMWisp` in PR #135.)*
 * [x] **Memory Operations**: Audited `src/socketserver.cpp`, `src/webserver.cpp`, `src/nd_network.cpp`, `src/gfxbase.cpp`, `src/hub75gfx.cpp` — only 6 bounded, trivially-copyable `memset`/`memcpy` sites remain.
 * [x] **Ownership / Allocations**: Audited `src/socketserver.cpp`, `src/webserver.cpp`, `src/nd_network.cpp`, `src/telnetserver.cpp` — 0 raw C++ `new` or `malloc` calls.
 
