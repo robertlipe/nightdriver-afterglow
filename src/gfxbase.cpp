@@ -140,17 +140,17 @@ void GFXBase::Clear(CRGB color)
 
 // Cold error helpers kept out-of-line so inline getPixel()/setPixel() stay tiny.
 
-void GFXBase::PanicInvalidPixel(int16_t x, int16_t y) const
+void GFXBase::PanicInvalidPixel(int x, int y) const
 {
     Panic("Invalid index in getPixel: x=%d, y=%d, ledcount=%u", x, y, (unsigned)_ledcount);
 }
 
-void GFXBase::PanicInvalidPixel(int16_t i) const
+void GFXBase::PanicInvalidPixel(int i) const
 {
     Panic("Invalid index in getPixel: i=%d, ledcount=%u", i, (unsigned)_ledcount);
 }
 
-void GFXBase::LogInvalidPixel(int16_t x, int16_t y) const noexcept
+void GFXBase::LogInvalidPixel(int x, int y) const noexcept
 {
     debugE("Invalid setPixel request: x=%d, y=%d, ledcount=%u", x, y, (unsigned)_ledcount);
 }
@@ -293,7 +293,7 @@ void GFXBase::fillLeds(std::unique_ptr<CRGB[]> &pLEDs)
 // Fast per-pixel fade toward black by 'fadeValue' (0..255).
 // Applies scale = 255 - fadeValue to the pixel's RGB in-place.
 
-void GFXBase::fadePixelToBlackBy(int16_t x, int16_t y, uint8_t fadeValue) noexcept
+void GFXBase::fadePixelToBlackBy(int x, int y, uint8_t fadeValue) noexcept
 {
     CRGB &px = leds[XY(x, y)];
     const uint8_t scale = 255 - fadeValue;
@@ -400,7 +400,7 @@ void GFXBase::setPixelsF(float fPos, float count, CRGB c, bool bMerge) const
             leds[(int)p] = bMerge ? leds[(int)p] + c2 : c2;
 }
 
-void GFXBase::blurRows(CRGB *leds, uint16_t width, uint16_t height, uint16_t first, fract8 blur_amount)
+void GFXBase::blurRows(CRGB *leds, int width, int height, int first, fract8 blur_amount)
 {
     // blur rows same as columns, for irregular matrix
     uint8_t keep = 255 - blur_amount;
@@ -425,7 +425,7 @@ void GFXBase::blurRows(CRGB *leds, uint16_t width, uint16_t height, uint16_t fir
 
 // blurColumns: perform a blur1d on each column of a rectangular matrix
 
-void GFXBase::blurColumns(CRGB *leds, uint16_t width, uint16_t height, uint16_t first, fract8 blur_amount)
+void GFXBase::blurColumns(CRGB *leds, int width, int height, int first, fract8 blur_amount)
 {
     // blur columns
     uint8_t keep = 255 - blur_amount;
@@ -448,7 +448,7 @@ void GFXBase::blurColumns(CRGB *leds, uint16_t width, uint16_t height, uint16_t 
     }
 }
 
-void GFXBase::blur2d(CRGB *leds, uint16_t width, uint16_t firstColumn, uint16_t height, uint16_t firstRow, fract8 blur_amount)
+void GFXBase::blur2d(CRGB *leds, int width, int firstColumn, int height, int firstRow, fract8 blur_amount)
 {
     blurRows(leds, width, height, firstColumn, blur_amount);
     blurColumns(leds, width, height, firstRow, blur_amount);

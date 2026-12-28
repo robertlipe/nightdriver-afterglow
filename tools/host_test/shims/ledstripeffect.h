@@ -103,10 +103,11 @@ public:
         FastLED._leds = leds;
     }
 
-    uint16_t xy(uint16_t x, uint16_t y) const noexcept override
+    size_t xy(int x, int y) const noexcept override
     {
-        if (x >= static_cast<uint16_t>(_width) || y >= static_cast<uint16_t>(_height))
-            return static_cast<uint16_t>(_ledcount);
+        if (static_cast<unsigned>(x) >= static_cast<unsigned>(_width) ||
+            static_cast<unsigned>(y) >= static_cast<unsigned>(_height))
+            return _ledcount;
         return GFXBase::xy(x, y);
     }
 
@@ -117,7 +118,7 @@ public:
             ++_oobCount;
             return;
         }
-        leds[xy(static_cast<uint16_t>(x), static_cast<uint16_t>(y))] = from16Bit(color);
+        leds[xy(x, y)] = from16Bit(color);
         ++_pixelsDrawn;
     }
 };

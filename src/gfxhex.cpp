@@ -135,7 +135,7 @@ PixelCoord HexagonGFX::hexToPixelFlatTop(HexCoord hex, float hex_size, PixelCoor
     return {pixel_x_float + origin_offset_pixels.x, pixel_y_float + origin_offset_pixels.y};
 }
 
-uint16_t HexagonGFX::xy(uint16_t x, uint16_t y) const noexcept {
+size_t HexagonGFX::xy(int x, int y) const noexcept {
     // Legacy support for basic x/y cartesian drawing
     // Map rectangular coordinate space to closest hex index
     // Using a simple scaling where (x, y) acts as pixel coordinates

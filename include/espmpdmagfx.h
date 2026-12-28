@@ -50,9 +50,10 @@ public:
 
     ~ESPMPDMAGFX() override = default;
 
-    __attribute__((always_inline)) uint16_t xy(uint16_t x, uint16_t y) const noexcept override
+    __attribute__((always_inline)) size_t xy(int x, int y) const noexcept override
     {
-        if (x < _width && y < _height)
+        if (static_cast<unsigned>(x) < static_cast<unsigned>(_width) &&
+            static_cast<unsigned>(y) < static_cast<unsigned>(_height))
             return XY(x, y);
         return 0;
     }

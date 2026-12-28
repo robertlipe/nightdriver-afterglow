@@ -38,10 +38,11 @@ public:
     // Estimate the total power load for the board and matrix
     int EstimatePowerDraw();
 
-    __attribute__((always_inline)) uint16_t xy(uint16_t x, uint16_t y) const noexcept override
+    __attribute__((always_inline)) size_t xy(int x, int y) const noexcept override
     {
-        if (x < _width && y < _height)
-            return y * MATRIX_WIDTH + x;
+        if (static_cast<unsigned>(x) < static_cast<unsigned>(_width) &&
+            static_cast<unsigned>(y) < static_cast<unsigned>(_height))
+            return static_cast<size_t>(y) * MATRIX_WIDTH + static_cast<size_t>(x);
         return 0;
     }
 

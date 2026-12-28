@@ -50,10 +50,11 @@ public:
 
     ~ESPHUB75GFX() override = default;
 
-    __attribute__((always_inline)) uint16_t xy(uint16_t x, uint16_t y) const noexcept override
+    __attribute__((always_inline)) size_t xy(int x, int y) const noexcept override
     {
-        if (x < _width && y < _height)
-            return y * _width + x;
+        if (static_cast<unsigned>(x) < static_cast<unsigned>(_width) &&
+            static_cast<unsigned>(y) < static_cast<unsigned>(_height))
+            return static_cast<size_t>(y) * static_cast<size_t>(_width) + static_cast<size_t>(x);
         return 0;
     }
 

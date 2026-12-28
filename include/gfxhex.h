@@ -103,7 +103,7 @@ public:
     // Provides a fallback compatibility layer for 2D Cartesian effects (e.g. moving lines).
     // This maps standard (X,Y) logic onto the closest hex index so legacy effects don't
     // crash, though they will appear optically skewed due to the non-square grid.
-    uint16_t xy(uint16_t x, uint16_t y) const noexcept override;
+    size_t xy(int x, int y) const noexcept override;
 
     // --- Native Hex Drawing Primitives ---
 
