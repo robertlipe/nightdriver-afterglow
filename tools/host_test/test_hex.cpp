@@ -101,8 +101,36 @@ void TestRealHexGeometry()
         std::fprintf(stderr, "FAIL: out-of-bounds hexToIndex returned a value\n");
         std::exit(1);
     }
-    std::printf("  %-24s OK (%d serpentine indices round-tripped)\n",
-                "HexagonGFX geometry", TOTAL_LEDS_IN_HEX);
+
+    // Cartesian API invariant: every (x, y) accepted by isValidPixel() must
+    // map into [0, _ledcount) and be safe to read/write via setPixel/getPixel/drawPixel.
+    int validCartesian = 0;
+    for (int y = -2; y <= 32; ++y)
+    {
+        for (int x = -2; x <= 32; ++x)
+        {
+            if (hex->isValidPixel(static_cast<uint>(x), static_cast<uint>(y)))
+            {
+                const int mapped = static_cast<int>(hex->XY(x, y));
+                if (mapped < 0 || mapped >= TOTAL_LEDS_IN_HEX)
+                {
+                    std::fprintf(stderr, "FAIL: isValidPixel(%d,%d) true but XY=%d\n", x, y, mapped);
+                    std::exit(1);
+                }
+                hex->setPixel(x, y, CRGB(CRGB::Red));
+                hex->drawPixel(x, y, CRGB(CRGB::Blue));
+                (void)hex->getPixel(x, y);
+                ++validCartesian;
+            }
+        }
+    }
+    if (validCartesian == 0)
+    {
+        std::fprintf(stderr, "FAIL: no Cartesian coordinates accepted by HexagonGFX::isValidPixel\n");
+        std::exit(1);
+    }
+    std::printf("  %-24s OK (%d serpentine indices round-tripped, %d cartesian checks)\n",
+                "HexagonGFX geometry", TOTAL_LEDS_IN_HEX, validCartesian);
 }
 
 template <typename EffectT>
