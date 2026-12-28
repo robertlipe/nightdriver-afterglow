@@ -259,7 +259,7 @@ public:
     bool isValidPixel(uint x, uint y) const noexcept
     {
         // Check that the pixel location is within the matrix's bounds
-        #if USE_HUB75
+        #if USE_HUB75 && !USE_SCREEN
         return x < MATRIX_WIDTH && y < MATRIX_HEIGHT;
         #elif HEXAGON
         return xy(x, y) < _ledcount;
