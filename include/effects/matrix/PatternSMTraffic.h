@@ -14,12 +14,12 @@ class PatternSMTraffic : public EffectWithId<PatternSMTraffic>
     uint8_t centerY;
     uint8_t divider;
 
-    uint32_t light = 0xCFCF20;
-    uint32_t atr_light = 0xCFCF10;
-    uint32_t stop_light = 0x7F000F;
-    uint32_t atr_stop = 0x6F0008;
-    uint32_t color_force;
-    uint32_t color;
+    CRGB light = CRGB(0xCFCF20);
+    CRGB atr_light = CRGB(0xCFCF10);
+    CRGB stop_light = CRGB(0x7F000F);
+    CRGB atr_stop = CRGB(0x6F0008);
+    CRGB color_force;
+    CRGB color;
 
     uint8_t Speed = 20;  // 1-255  - this should be a UX setting.
     uint8_t Scale = 100; // 1-100  - this should be a UX setting.
@@ -68,13 +68,13 @@ class PatternSMTraffic : public EffectWithId<PatternSMTraffic>
     {
         uint8_t center = floor(MATRIX_WIDTH * 0.5);
         uint8_t centerY = floor(MATRIX_HEIGHT * 0.5);
-        uint32_t light_colorV = sts == 1 ? CRGB::Green : CRGB::Red;
-        uint32_t light_colorH = sts == 0 ? CRGB::Green : CRGB::Red;
+        CRGB light_colorV = sts == 1 ? CRGB(CRGB::Green) : CRGB(CRGB::Red);
+        CRGB light_colorH = sts == 0 ? CRGB(CRGB::Green) : CRGB(CRGB::Red);
 
         if (swap_color)
         {
-            light_colorV = CRGB::Yellow;
-            light_colorH = CRGB::Yellow;
+            light_colorV = CRGB(CRGB::Yellow);
+            light_colorH = CRGB(CRGB::Yellow);
         }
 
         g()->drawPixel(center + 4, centerY + 4, light_colorV);
@@ -82,20 +82,20 @@ class PatternSMTraffic : public EffectWithId<PatternSMTraffic>
         g()->drawPixel(center - 4, centerY - 4, light_colorH);
         g()->drawPixel(center - 5, centerY - 5, light_colorH);
 
-        g()->drawPixel(center, centerY + 1, CRGB::Black);
-        g()->drawPixel(center, centerY - 1, CRGB::Black);
-        g()->drawPixel(center - 1, centerY, CRGB::Black);
-        g()->drawPixel(center + 1, centerY, CRGB::Black);
+        g()->drawPixel(center, centerY + 1, CRGB(CRGB::Black));
+        g()->drawPixel(center, centerY - 1, CRGB(CRGB::Black));
+        g()->drawPixel(center - 1, centerY, CRGB(CRGB::Black));
+        g()->drawPixel(center + 1, centerY, CRGB(CRGB::Black));
 
         if (sts == 1)
         {
-            g()->drawPixel(center + 2, centerY + 1, CRGB::Black);
-            g()->drawPixel(center - 2, centerY - 1, CRGB::Black);
+            g()->drawPixel(center + 2, centerY + 1, CRGB(CRGB::Black));
+            g()->drawPixel(center - 2, centerY - 1, CRGB(CRGB::Black));
         }
         else
         {
-            g()->drawPixel(center - 1, centerY + 2, CRGB::Black);
-            g()->drawPixel(center + 1, centerY - 2, CRGB::Black);
+            g()->drawPixel(center - 1, centerY + 2, CRGB(CRGB::Black));
+            g()->drawPixel(center + 1, centerY - 2, CRGB(CRGB::Black));
         }
     }
 
@@ -122,24 +122,24 @@ class PatternSMTraffic : public EffectWithId<PatternSMTraffic>
         }
 
         divider = floor((Scale - 1) / 25); // маштаб задает альтернативный цвет
-        light = colors[divider][0];
-        atr_light = colors[divider][1];
-        stop_light = colors[divider][2];
-        atr_stop = colors[divider][3];
+        light = CRGB(colors[divider][0]);
+        atr_light = CRGB(colors[divider][1]);
+        stop_light = CRGB(colors[divider][2]);
+        atr_stop = CRGB(colors[divider][3]);
 
         if (hue == 1)
         {
             // Green Traffic -------
             // [B] ****
-            color_force = (divider == 0) ? CRGB::Blue : atr_stop;
-            color = ((random8(2)) == 1   ? CRGB::Black
+            color_force = (divider == 0) ? CRGB(CRGB::Blue) : atr_stop;
+            color = ((random8(2)) == 1   ? CRGB(CRGB::Black)
                      : (random8(2)) == 1 ? (random8(20) == 5 ? color_force : atr_stop)
                                          : stop_light);
             g()->drawPixel((center + 1), 0, color);
 
             // [T] ****
-            color_force = (divider == 0) ? CRGB::Blue : atr_light;
-            color = ((random8(2)) == 1   ? CRGB::Black
+            color_force = (divider == 0) ? CRGB(CRGB::Blue) : atr_light;
+            color = ((random8(2)) == 1   ? CRGB(CRGB::Black)
                      : (random8(2)) == 1 ? (random8(20) == 5 ? color_force : atr_light)
                                          : light);
             g()->drawPixel((center - 1), MATRIX_HEIGHT - 1, color);
@@ -176,11 +176,11 @@ class PatternSMTraffic : public EffectWithId<PatternSMTraffic>
         {
             // Red Traffic ---------
             // [R] ****
-            color = ((random8(2)) == 1 ? CRGB::Black : (random8(2)) == 1 ? atr_stop : stop_light);
+            color = ((random8(2)) == 1 ? CRGB(CRGB::Black) : (random8(2)) == 1 ? atr_stop : stop_light);
             g()->drawPixel((MATRIX_WIDTH - 1), centerY + 1, color);
             // [L] ****
-            color = ((random8(2)) == 1   ? CRGB::Black
-                     : (random8(2)) == 1 ? (random8(20) == 5 ? CRGB::Blue : atr_light)
+            color = ((random8(2)) == 1   ? CRGB(CRGB::Black)
+                     : (random8(2)) == 1 ? (random8(20) == 5 ? CRGB(CRGB::Blue) : atr_light)
                                          : light);
             g()->drawPixel(0, centerY - 1, color);
 
